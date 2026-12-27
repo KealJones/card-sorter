@@ -36,7 +36,7 @@ npx wrangler deploy   # put it on a free Cloudflare address, for the phone
 
 The page's **Update prices** button pulls the latest prices for the cards it already knows. Rerun `npm run data` to add new cards. Phones only allow the camera on an https page, which the Cloudflare address is.
 
-`node test/measure.mjs 1000` checks accuracy on pretend photos (turned, tinted, blurred, with glare). It hasn't been measured on real ones.
+`node test/measure.mjs 1000` checks accuracy on pretend photos (turned, tinted, blurred, with glare). `node test/real.mjs <folder>` checks real phone photos: on 200 held-out photos of cards on carpet, many in sleeves ([Edobranchi/pokemon-card-phone-photos](https://huggingface.co/datasets/Edobranchi/pokemon-card-phone-photos)), it got the right name on 178, gave no answer or flagged itself unsure on 21, and was confidently wrong on 1.
 
 ## Known limits
 

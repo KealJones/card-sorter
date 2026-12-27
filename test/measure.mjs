@@ -7,7 +7,7 @@ const N = +process.argv[2] || 300, rnd = random(7);
 const t = { none: 0, exact: 0, sameName: 0, wrong: 0, unsure: 0, cheapMiss: 0, pricey: 0 }, right = [], stranger = []; let ms = 0;
 for (let i = 0; i < N; i++) {
   const c = (rnd() * cards.length) | 0, f = await fakePhoto(`cache/img/${cards[c].id}.jpg`, rnd);
-  const t0 = performance.now(), hit = identify(index, f.px, f.w, f.h); ms += performance.now() - t0;
+  const t0 = performance.now(), hit = identify(index, cards, f.px, f.w, f.h); ms += performance.now() - t0;
   if (!hit) { t.none++; continue; }
   const got = cards[hit.top[0].card], d = decide(cards, hit, SETUPS[0]);
   const base = (n) => n.replace(/ [-(].*/, '');

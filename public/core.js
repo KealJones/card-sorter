@@ -50,7 +50,7 @@ export function search(index, d, k = 12) {
   return top;
 }
 
-// Finds one card on a plain, contrasting background. Returns 4 corners (long side down) or null.
+// Finds one card by color, on a plain background. Quick. Returns 4 corners (long side down) or null.
 export function findCard(px, w, h) {
   const step = Math.max(1, Math.round(w / 180)), sw = (w / step) | 0, sh = (h / step) | 0;
   const at = (x, y) => (y * step * w + x * step) * 4;
@@ -92,6 +92,65 @@ export function findCard(px, w, h) {
   return q;
 }
 
+// Finds cards on any background by their four straight edges. Slower. Returns the likeliest sets of 4 corners, best first.
+export function findEdges(px, w, h, max = 10) {
+  const step = w / 180, sw = 180, sh = Math.round(h / step), n = sw * sh, small = [0, 1, 2].map(() => new Float32Array(n));
+  for (let y = 0; y < sh; y++) for (let x = 0; x < sw; x++) { // averaging hides carpet and wood grain
+    const x0 = (x * step) | 0, x1 = Math.max(x0 + 1, ((x + 1) * step) | 0), y0 = (y * step) | 0, y1 = Math.min(h, Math.max(y0 + 1, ((y + 1) * step) | 0));
+    let r = 0, g = 0, b = 0;
+    for (let v = y0; v < y1; v++) for (let u = x0; u < x1; u++) { const i = (v * w + u) * 4; r += px[i]; g += px[i + 1]; b += px[i + 2]; }
+    const k = (y1 - y0) * (x1 - x0), i = y * sw + x; small[0][i] = r / k; small[1][i] = g / k; small[2][i] = b / k;
+  }
+  const gx = new Float32Array(n), gy = new Float32Array(n), mag = new Float32Array(n);
+  for (let y = 1; y < sh - 1; y++) for (let x = 1; x < sw - 1; x++) for (const c of small) { // the strongest color channel wins
+    const i = y * sw + x, tl = c[i - sw - 1], t = c[i - sw], tr = c[i - sw + 1], l = c[i - 1], r = c[i + 1], bl = c[i + sw - 1], b = c[i + sw], br = c[i + sw + 1];
+    const u = tr + 2 * r + br - tl - 2 * l - bl, v = bl + 2 * b + br - tl - 2 * t - tr, m = Math.hypot(u, v);
+    if (m > mag[i]) { mag[i] = m; gx[i] = u; gy[i] = v; }
+  }
+  const strong = Float32Array.from(mag).sort()[(n * 0.8) | 0] || 1, A = 90, half = Math.ceil(Math.hypot(sw, sh)), votes = new Float32Array(A * 2 * half);
+  const cos = [], sin = []; for (let t = 0; t < A; t++) { cos.push(Math.cos((t * Math.PI) / A)); sin.push(Math.sin((t * Math.PI) / A)); }
+  for (let y = 1; y < sh - 1; y++) for (let x = 1; x < sw - 1; x++) {
+    const i = y * sw + x; if (mag[i] < strong) continue;
+    const t0 = Math.round((Math.atan2(gy[i], gx[i]) / Math.PI) * A);
+    for (let d = -4; d <= 4; d++) { const t = (t0 + d + 2 * A) % A; votes[t * 2 * half + Math.round(x * cos[t] + y * sin[t]) + half] += Math.min(3, mag[i] / strong); }
+  }
+  const lines = [];
+  for (let k = 0; k < 28; k++) {
+    let at = 0; for (let i = 1; i < votes.length; i++) if (votes[i] > votes[at]) at = i;
+    if (votes[at] < 25) break;
+    const t = (at / (2 * half)) | 0, r = (at % (2 * half)) - half; lines.push({ t, r });
+    for (let d = -5; d <= 5; d++) { const wrap = t + d < 0 || t + d >= A, u = (t + d + A) % A, q = wrap ? -r : r; for (let e = -2; e <= 2; e++) { const j = q + e + half; if (j >= 0 && j < 2 * half) votes[u * 2 * half + j] = 0; } }
+  }
+  const apart = (a, b) => { const d = Math.abs(a.t - b.t); return Math.min(d, A - d) * (180 / A); };
+  const cross = (a, b) => { const d = cos[a.t] * sin[b.t] - sin[a.t] * cos[b.t]; return [(a.r * sin[b.t] - b.r * sin[a.t]) / d, (b.r * cos[a.t] - a.r * cos[b.t]) / d]; };
+  // How much of the side p to q has an edge running along it, within a pixel.
+  const held = (p, q) => {
+    const dx = q[0] - p[0], dy = q[1] - p[1], len = Math.hypot(dx, dy), nx = -dy / len, ny = dx / len; let got = 0;
+    for (let k = 0; k < 40; k++) { const f = 0.05 + (0.9 * k) / 39, x = p[0] + dx * f, y = p[1] + dy * f; let hit = 0;
+      for (let o = -1; o <= 1; o++) { const u = Math.round(x + nx * o), v = Math.round(y + ny * o); if (u < 1 || v < 1 || u >= sw - 1 || v >= sh - 1) continue; const i = v * sw + u; if (mag[i] >= strong * 0.6 && Math.abs(gx[i] * nx + gy[i] * ny) > 0.85 * mag[i]) hit = 1; }
+      got += hit; }
+    return got / 40;
+  };
+  const pairs = [], found = [];
+  for (let i = 0; i < lines.length; i++) for (let j = i + 1; j < lines.length; j++) if (apart(lines[i], lines[j]) <= 10) pairs.push([lines[i], lines[j]]);
+  for (let i = 0; i < pairs.length; i++) for (let j = i + 1; j < pairs.length; j++) {
+    const [a, b] = pairs[i], [c, d] = pairs[j]; if (apart(a, c) < 78 || apart(b, d) < 78) continue;
+    let q = [cross(a, c), cross(b, c), cross(b, d), cross(a, d)];
+    if (q.some(([x, y]) => x < -4 || y < -4 || x > sw + 4 || y > sh + 4)) continue;
+    const L = q.map((p, k) => Math.hypot(q[(k + 1) % 4][0] - p[0], q[(k + 1) % 4][1] - p[1])), s1 = (L[0] + L[2]) / 2, s2 = (L[1] + L[3]) / 2, ratio = Math.max(s1, s2) / Math.min(s1, s2);
+    if (Math.min(s1, s2) < 40 || ratio < 1.22 || ratio > 1.6 || Math.min(L[0], L[2]) < 0.8 * Math.max(L[0], L[2]) || Math.min(L[1], L[3]) < 0.8 * Math.max(L[1], L[3])) continue;
+    const side = q.map((p, k) => held(p, q[(k + 1) % 4])), low = Math.min(...side); if (low < 0.35) continue;
+    if ((q[1][0] - q[0][0]) * (q[2][1] - q[1][1]) - (q[1][1] - q[0][1]) * (q[2][0] - q[1][0]) < 0) q.reverse(); // clockwise
+    if (Math.hypot(q[1][0] - q[0][0], q[1][1] - q[0][1]) > Math.hypot(q[2][0] - q[1][0], q[2][1] - q[1][1])) q = [q[1], q[2], q[3], q[0]];
+    if ((q[0][1] + q[1][1]) > (q[2][1] + q[3][1])) q = [q[2], q[3], q[0], q[1]];
+    found.push({ q, s: side.reduce((x, y) => x + y) + low + Math.sqrt(s1 * s2) / 100 - 2 * Math.abs(ratio - 1.4) });
+  }
+  found.sort((x, y) => y.s - x.s);
+  const out = [];
+  for (const { q } of found) { if (out.length === max) break; if (!out.some((o) => o.every((p, k) => Math.hypot(p[0] - q[k][0], p[1] - q[k][1]) < 3.5))) out.push(q); }
+  return out.map((q) => q.map((p) => p.map((v) => (v + 0.5) * step)));
+}
+
 // Cuts the four-cornered card out of a photo and straightens it. grow > 0 takes in more of the surroundings.
 export function flatten(px, w, h, q, { grow = 0, flip = false } = {}) {
   const mid = [0, 1].map((k) => (q[0][k] + q[1][k] + q[2][k] + q[3][k]) / 4);
@@ -108,21 +167,50 @@ export function flatten(px, w, h, q, { grow = 0, flip = false } = {}) {
 }
 
 // One photo in, ranked cards out. Returns null when no single card is in view.
-export function identify(index, px, w, h) {
-  const q = findCard(px, w, h);
-  if (!q) return null;
+export function identify(index, cards, px, w, h) {
   let best = null;
-  const attempt = (opts) => {
-    const top = search(index, describe(flatten(px, w, h, q, opts)));
-    if (!best || top[0].score > best.top[0].score) best = { top, quad: q, opts };
+  const attempt = (quad, opts) => {
+    const top = search(index, describe(flatten(px, w, h, quad, opts)));
+    if (!best || top[0].score > best.top[0].score) best = { top, quad, opts };
   };
-  attempt({}); attempt({ flip: true });
-  const { flip } = best.opts;
-  for (const grow of [-0.03, 0.03]) attempt({ flip, grow });
-  return best;
+  const plainly = findCard(px, w, h);
+  if (plainly) { attempt(plainly, {}); attempt(plainly, { flip: true }); }
+  if (!best || !sure(cards, best.top)) for (const q of findEdges(px, w, h)) {
+    attempt(q, {}); attempt(q, { flip: true });
+    if (best.top[0].score > SURE && sure(cards, best.top)) break;
+  }
+  if (!best) return null;
+  const { quad, opts: { flip } } = best;
+  for (const grow of [-0.03, 0.03]) attempt(quad, { flip, grow });
+  // Straight lines are everywhere, so four edges only count as a card when they look like one.
+  return sure(cards, best.top) || plainly ? best : null;
 }
 
-const SURE = 0.78;     // below this the photo doesn't really look like the best card (see test/measure.mjs)
+// Real photos (test/real.mjs) set these. Foils and sleeves score low, but the right card still leads the next different card by a lot.
+const SURE = 0.78, FAIR = 0.64;
+const base = (c) => plain(c.name).replace(/ [-(].*/, '');
+export function sure(cards, top) {
+  const other = top.find((t) => base(cards[t.card]) !== base(cards[top[0].card])) ?? (top.length > 1 ? top.at(-1) : null), lead = top[0].score - (other?.score ?? 0);
+  return top[0].score >= SURE ? lead >= 0.02 : top[0].score >= FAIR && lead >= 0.1;
+}
+// Watches a live camera. Give it every look (from identify); it gives back a look when that card should be counted.
+// Two looks have to agree. A card counts again only after the view has been empty for a moment.
+export function watcher(cards) {
+  let counted = null, last = null, same = 0, empty = 0, blurry = 0;
+  return (hit) => {
+    if (!hit) { if (++empty >= 4) { counted = null; last = null; } blurry = 0; return null; }
+    empty = 0;
+    if (!sure(cards, hit.top)) { // a card is there but can't be read: give it a while, then let the last bin have it
+      if (++blurry < 12 || counted) return null;
+      counted = hit.top; return hit;
+    }
+    blurry = 0;
+    const id = hit.top[0].card; same = id === last ? same + 1 : 1; last = id;
+    const near = (top) => top.filter((t) => t.score >= top[0].score - LOOKALIKE).map((t) => t.card);
+    if (same < 2 || (counted && near(counted).some((c) => near(hit.top).includes(c)))) return null;
+    counted = hit.top; return hit;
+  };
+}
 const LOOKALIKE = 0.04; // cards this close to the best are treated as possibly the same art
 
 // A setup is a list of up to 9 bins, checked top to bottom: a card goes in the first one it fits.
@@ -229,7 +317,7 @@ export function decide(cards, result, { bins, strict }) {
   const maybe = result.top.filter((t) => t.score >= top.score - LOOKALIKE).map((t) => cards[t.card]);
   // Poké Ball and other pattern versions share the plain card's set, number and often its picture.
   if (card.number) maybe.push(...cards.filter((c) => c.number === card.number && c.set === card.set && !maybe.includes(c)));
-  if (top.score < SURE) return { bin: last, why: "Can't tell which card this is", card: null, value: null, score: top.score, maybe };
+  if (!sure(cards, result.top)) return { bin: last, why: "Can't tell which card this is", card: null, value: null, score: top.score, maybe };
   // A bin that asks for cards by name also gets a card that might be one of them, for a person to look at.
   const hunted = bins.slice(0, -1).find((b) => fits(b, card, price(card)) || (words(b.names).length && maybe.some((c) => fits(b, c, price(c)))));
   if (hunted && !fits(hunted, card, price(card))) return { bin: hunted.name, why: `Might be ${maybe.find((c) => fits(hunted, c, price(c))).name}. Check it.`, card, value: price(card), score: top.score, maybe };

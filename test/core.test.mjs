@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { DIM, SETUPS, blocked, decide, describe, expand, family, fits, findCard, properName, search, suggest } from '../public/core.js';
+import { DIM, SETUPS, blocked, decide, describe, expand, family, fits, findCard, properName, search, suggest, watcher } from '../public/core.js';
 const C = (name, prices, more = {}) => ({ name, set: 'Base Set', number: '1', rarity: 'Common', type: 'Fire', prices, ...more });
 const bin = (list, pass = 'first', score = 0.95) => decide(list, { top: list.map((_, card) => ({ card, score })) }, SETUPS[{ first: 0, good: 1, energy: 2 }[pass]]).bin;
 test('first pass', () => {
@@ -79,4 +79,15 @@ test('the picker finds Pokémon and their families', () => {
   assert.deepEqual(family('Blastoise'), ['squirtle', 'wartortle', 'blastoise']); assert.deepEqual(family('Rotom'), ['rotom']);
   assert.equal(properName('ho-oh'), 'Ho-Oh'); assert.equal(properName('mr. mime'), 'Mr. Mime');
   assert.ok(fits({ names: 'poke ball pattern' }, C('Eevee (Poké Ball Pattern)', {}), 1));
+});
+test('the live camera counts a card once, however shaky, and again after it leaves', () => {
+  const list = [C('Eevee', {}), C('Oddish', {}), C('Eevee', {})], see = (...t) => ({ top: t.map(([card, score]) => ({ card, score })) });
+  const eevee = see([0, 0.9], [2, 0.89], [1, 0.3]), reprint = see([2, 0.9], [0, 0.89], [1, 0.3]), oddish = see([1, 0.9], [0, 0.3]), blur = see([1, 0.4], [0, 0.39]);
+  const run = (looks) => { const w = watcher(list); return looks.map(w).filter(Boolean).map((h) => h.top[0].card); };
+  const times = (n, x) => Array(n).fill(x);
+  assert.deepEqual(run([eevee]), []);                                                         // one look isn't enough
+  assert.deepEqual(run([eevee, eevee, null, eevee, blur, eevee, reprint, reprint]), [0]);      // wobble, blur and same-art reprints
+  assert.deepEqual(run([eevee, eevee, oddish, oddish, oddish]), [0, 1]);                       // swapped without a gap
+  assert.deepEqual(run([eevee, eevee, ...times(4, null), eevee, eevee]), [0, 0]);              // a second copy
+  assert.deepEqual(run([...times(20, blur), ...times(4, null), eevee, eevee]), [1, 0]);        // unreadable: counted once, then moves on
 });

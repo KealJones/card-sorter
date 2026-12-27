@@ -30,7 +30,7 @@ button:focus-visible{outline:3px solid var(--pile);outline-offset:2px}
 #out p{margin:0}#why{font-weight:600}
 #alts button{flex:1 1 45%;text-align:left;font-weight:500;padding:8px 12px}
 </style>
-<section id="out" aria-live="polite"><h1 id="bin">Ready</h1><p id="card">Lay one card on a plain dark surface.</p><p id="why"></p></section>
+<section id="out" aria-live="polite"><h1 id="bin">Ready</h1><p id="card">Point the camera at one card.</p><p id="why"></p></section>
 <div id="alts" class="row"></div>
 <style>#sum{font-size:20px;font-weight:700;margin:20px 0 4px}#piles,#log{list-style:none;margin:0;padding:0}
 #piles li,#log li{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--line)}#log small{color:var(--dim);display:block}</style>
@@ -72,11 +72,10 @@ button:focus-visible{outline:3px solid var(--pile);outline-offset:2px}
 <ol id="bins"></ol><div class="row"><button id="add">Add a bin</button><button id="reset">Put these back to normal</button></div></details>
 </main>
 <script type="module">
-import { MAX_BINS, SETUPS, blocked, decide, evolvesFrom, expand, family, findCard, identify, plain, price, properName, suggest } from './core.js';
+import { MAX_BINS, SETUPS, blocked, decide, evolvesFrom, expand, family, identify, plain, price, properName, suggest, watcher } from './core.js';
 import { add, fromFile, remove, toFile } from './collection.js';
 const $ = (id) => document.getElementById(id), money = (v) => (v == null ? 'no price' : `$${v.toFixed(2)}`);
 const W = 720, H = 960, shot = new OffscreenCanvas(W, H).getContext('2d', { willReadFrequently: true });
-const small = new OffscreenCanvas(36, 48).getContext('2d', { willReadFrequently: true });
 const COLORS = ['#ffc83d', '#f58fb5', '#6fd3f2', '#8fd46a', '#ff9a4d', '#a9b0ba', '#e8d9a8', '#ffffff', '#c9a6f5'];
 let cards, index, byId = new Map(), own = {}, setups = structuredClone(SETUPS), now = 0, log = [];
 try { own = JSON.parse(localStorage.own ?? '{}'); } catch { /* storage off */ }
@@ -166,22 +165,17 @@ function outline(q) {
   g.beginPath(); q.forEach((p) => g.lineTo(...p)); g.closePath(); g.lineWidth = 8; g.strokeStyle = '#ffc83d'; g.stroke();
 }
 
-// A card counts once: something moves, the picture settles, then it is read.
-let before = null, still = 0, done = false;
+// Reads nonstop, moving or not. watcher() decides when a card counts, so holding still never matters.
+let count = null;
 function look() {
-  const px = read($('v'), $('v').videoWidth, $('v').videoHeight);
-  small.drawImage(shot.canvas, 0, 0, 36, 48);
-  const frame = small.getImageData(0, 0, 36, 48).data;
-  let moved = 0;
-  if (before) for (let i = 0; i < frame.length; i++) moved += Math.abs(frame[i] - before[i]);
-  moved = before ? moved / (36 * 48 * 3) : 99; before = frame;
-  if (moved > 4) { still = 0; done = false; } else still++;
-  if (still >= 2 && !done) {
-    const hit = identify(index, px, W, H);
-    outline(hit?.quad);
-    if (hit) { done = true; record(decide(cards, hit, setup())); }
-  } else if (still < 2) outline(findCard(px, W, H));
-  setTimeout(look, 120);
+  try {
+    if ($('v').videoWidth) {
+      const hit = identify(index, cards, read($('v'), $('v').videoWidth, $('v').videoHeight), W, H), yes = (count ??= watcher(cards))(hit);
+      outline(hit?.quad);
+      if (yes) record(decide(cards, yes, setup()));
+    }
+  } catch (e) { $('why').textContent = `Reading hit a snag (${e.message}). Still trying.`; }
+  setTimeout(look, 30);
 }
 $('go').onclick = async () => {
   try {
@@ -197,9 +191,9 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && $(
 $('pic').onclick = () => $('file').click();
 $('file').onchange = async (e) => {
   const f = e.target.files[0]; if (!f) return;
-  const img = await createImageBitmap(f), hit = identify(index, read(img, img.width, img.height), W, H);
+  const img = await createImageBitmap(f), hit = identify(index, cards, read(img, img.width, img.height), W, H);
   e.target.value = '';
-  if (hit) record(decide(cards, hit, setup())); else $('msg').textContent = "Couldn't find one card in that photo. Try a plain, dark background.";
+  if (hit) record(decide(cards, hit, setup())); else $('msg').textContent = "Couldn't find one card in that photo. Get the whole card in the picture and try again.";
 };
 const usd = (v) => `$${Number.isInteger(v) ? v : v.toFixed(2)}`;
 function rule(b) {
