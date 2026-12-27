@@ -12,6 +12,10 @@ Every card scanned in the first pass also goes in a digital collection, with the
 
 Search for a Pokémon to add it to a bin, then tick which of its evolutions count too. Or type it: `Pikachu+` adds what it evolves into, `Pikachu-` adds what it evolves from, and `Pikachu+-` is the whole family.
 
+## The cardboard machine
+
+`cutouts/` has a full-size PDF for each cardboard piece, plus one with everything. No glue: tabs go through slots and fold flat. Print at 100% and check the 1 inch line. Nobody has built one yet.
+
 ## How it works
 
 `public/core.js` finds the card in the picture, straightens it, boils it down to 528 numbers and compares those with every card in the list. It all runs on the phone, so there's no daily limit.
