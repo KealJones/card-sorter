@@ -1,0 +1,35 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Set up the robot</title>
+<script type="module" src="https://cdn.jsdelivr.net/npm/esp-web-tools@10.5.2/dist/web/install-button.js"></script>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#17181c;color:#f6f2ea;font:17px/1.5 -apple-system,system-ui,sans-serif}main{max-width:720px;margin:auto;padding:24px 18px 60px}
+h1{font-size:34px;line-height:1.1;margin:0 0 8px}h2{font-size:22px;margin:32px 0 6px}a{color:#ffc83d}p{margin:8px 0}button{font:inherit;font-weight:700;min-height:52px;padding:0 22px;border:0;border-radius:12px;background:#ffc83d;color:#17181c}
+#have{border-radius:14px;background:#ffc83d;color:#17181c;padding:16px}#have b{display:block;font:800 clamp(30px,9vw,46px)/1.2 ui-monospace,Menlo,monospace;letter-spacing:.06em;overflow-wrap:anywhere}
+svg{width:100%;height:auto;background:#f6f2ea;border-radius:14px;margin:8px 0}.warn{border-left:4px solid #ff9f8a;padding-left:12px}li{margin:6px 0}[hidden]{display:none!important}
+</style></head><body><main>
+<h1>Set up the robot</h1><p>Do this on a computer, in Chrome or Edge. Phones can't talk to the board over USB.</p>
+<div id="have" hidden>Your robot's code<b id="code"></b>On your phone, open the card sorter, tap Robot at the bottom, and type this in.</div>
+<h2>1. Put the program on the board</h2>
+<p>Plug in just the board, with nothing wired to it. Press the button, pick the board (it's often called CP2102 or USB Serial), and follow along. It asks for your Wi-Fi at the end. Use a 2.4 GHz network, since the board can't see 5 GHz ones.</p>
+<esp-web-install-button manifest="./robot/manifest.json"><button slot="activate">Install</button><p slot="unsupported"><strong>This browser can't do it.</strong> Open this page in Chrome or Edge on a computer.</p><p slot="not-allowed">This only works on an https page.</p></esp-web-install-button>
+<p>When it's done, press <strong>Visit device</strong>. That brings you back here with the robot's code showing.</p>
+<h2>2. Wire it up</h2><p class="warn"><strong>Unplug the board first.</strong> Plug it back in only after you've checked every wire.</p>
+<p>This is for a plain ESP32 board and a small breadboard. The five holes in a short row of a breadboard are connected, so one row can feed both servos.</p>
+<svg viewBox="0 0 720 430" role="img" aria-label="VIN goes to one breadboard row, which feeds both red servo wires. GND goes to another row, which feeds both brown wires. D25 goes to the turning servo's orange wire and D26 to the feed servo's orange wire." font-family="Helvetica,Arial,sans-serif" font-weight="700">
+<rect x="20" y="60" width="170" height="310" rx="12" fill="#2b2e36"/><rect x="40" y="75" width="80" height="58" rx="4" fill="#b9bec5"/><text x="80" y="109" text-anchor="middle" font-size="15" fill="#17181c">ESP32</text><rect x="72" y="352" width="40" height="26" rx="4" fill="#b9bec5"/><text x="92" y="402" text-anchor="middle" font-size="15" fill="#17181c">USB</text>
+<g fill="#ffd66b"><circle cx="178" cy="150" r="7"/><circle cx="178" cy="205" r="7"/><circle cx="178" cy="280" r="7"/><circle cx="178" cy="335" r="7"/></g><g fill="#f6f2ea" font-size="17" text-anchor="end"><text x="163" y="211">D26</text><text x="163" y="286">GND</text><text x="163" y="341">VIN</text></g><rect x="126" y="140" width="42" height="21" rx="3" fill="#2b2e36"/><text x="163" y="156" font-size="17" text-anchor="end" fill="#f6f2ea">D25</text>
+<rect x="300" y="225" width="150" height="150" rx="8" fill="#fff" stroke="#9a9184" stroke-width="2"/><text x="375" y="400" text-anchor="middle" font-size="15" fill="#17181c">Breadboard</text>
+<rect x="312" y="262" width="126" height="26" rx="6" fill="#e3d3bf"/><rect x="312" y="317" width="126" height="26" rx="6" fill="#ffd0c4"/><g fill="#17181c"><circle cx="325" cy="275" r="4"/><circle cx="350" cy="275" r="4"/><circle cx="375" cy="275" r="4"/><circle cx="400" cy="275" r="4"/><circle cx="425" cy="275" r="4"/><circle cx="325" cy="330" r="4"/><circle cx="350" cy="330" r="4"/><circle cx="375" cy="330" r="4"/><circle cx="400" cy="330" r="4"/><circle cx="425" cy="330" r="4"/></g>
+<rect x="570" y="40" width="130" height="120" rx="8" fill="#3b6fe0"/><text x="642" y="95" text-anchor="middle" font-size="17" fill="#fff">Turning</text><text x="642" y="116" text-anchor="middle" font-size="17" fill="#fff">servo</text><rect x="570" y="230" width="130" height="120" rx="8" fill="#3b6fe0"/><text x="642" y="285" text-anchor="middle" font-size="17" fill="#fff">Feed</text><text x="642" y="306" text-anchor="middle" font-size="17" fill="#fff">servo</text>
+<g fill="none" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><path d="M178 150C260 150 260 65 570 65" stroke="#f08a1d"/><path d="M178 205C300 205 420 205 470 215S530 255 570 255" stroke="#f08a1d"/>
+<path d="M178 280C240 280 260 275 325 275" stroke="#7a4a21"/><path d="M178 335C240 335 260 330 325 330" stroke="#d9291c"/>
+<path d="M400 275C480 275 470 135 570 135" stroke="#7a4a21"/><path d="M425 275C500 275 510 325 570 325" stroke="#7a4a21"/><path d="M400 330C510 330 490 100 570 100" stroke="#d9291c"/><path d="M425 330C500 330 520 290 570 290" stroke="#d9291c"/></g></svg>
+<ul><li><strong>Red:</strong> VIN to one breadboard row, then from that row to the red wire of each servo.</li><li><strong>Brown:</strong> GND to a different row, then from that row to the brown wire of each servo.</li><li><strong>Orange:</strong> D25 straight to the turning servo's orange wire. D26 straight to the feed servo's orange wire.</li></ul>
+<p>Go by the names printed on your board, since boards put the pins in different places. Some call VIN "5V". <strong>Never use 3V3 for red.</strong></p>
+<p>Got a servo shield instead? Set its jumper to 5V and plug the servos into D25 and D26, orange on S. Skip the breadboard.</p>
+<h2>3. Try it</h2><p>Leave the servos loose, with nothing attached to them yet. Plug the board into a phone charger, 2 A or more. On your phone, connect with the code, open Line it up, and pick a few boxes. The turning servo should swing left and right.</p>
+<p><a href="./">Back to the card sorter</a></p>
+<p><small>The phone and the board talk through a free public message relay (broker.hivemq.com). Nothing private goes over it, only things like "turn to 90". Anyone who has your code could move your robot.</small></p>
+</main><script>
+const show = () => { const c = location.hash.slice(1); if (/^[2-9a-z]{10}$/.test(c)) { document.getElementById('code').textContent = c; document.getElementById('have').hidden = false; } };
+show(); addEventListener('hashchange', show);
+</script></body></html>

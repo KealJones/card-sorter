@@ -11,9 +11,9 @@ There's also a plan for a cardboard robot that does the sorting, because nobody 
 ## Where it's at
 
 - **The app works.** It reads real cards from a live phone camera, foils included.
-- **The robot is a plan.** In a computer simulation, 215 of 216 cards landed flat in the right bin, about 1.5 seconds each. Nobody has built one yet, and the program that runs the motors isn't written.
+- **The robot is a plan with software.** In a computer simulation, 215 of 216 cards landed flat in the right bin. The program that runs the motors is written too. The phone's half passes tests against a pretend board, and the board's half compiles, but nobody has built the thing yet, so it has never moved a real motor.
 
-So if you cut one out today, you get a very nice cardboard tower that doesn't move.
+Expect about 2 seconds a card. That's a guess until somebody builds one.
 
 ## Build the robot
 
@@ -36,7 +36,7 @@ No 3D printer, no soldering, no glue. It's cardboard, skewers and rubber bands, 
 | ESP32 board with a servo shield, already soldered | 1 | [Amazon](https://www.amazon.com/dp/B0H74SJNXP) | $13 |
 | SG90 servos, the 180 degree kind (not 360) | 2 | [Amazon 2-packs](https://www.amazon.com/s?k=DIYables+SG90+servo+180+degree+2+pieces) or [AliExpress](https://www.aliexpress.us/item/3256807825623296.html) | $7 to $10 |
 
-Prices are from December 2026. If you swap in a different board, make sure its servo pins can put out **5 V**. A lot of the tiny ESP32-C3 ones only do 3.3 V there, and the servos barely move on that.
+Prices are from December 2026. A plain ESP32 board works too, with a mini breadboard and some jumper wires. If you swap in a different one, make sure its servo pins can put out **5 V**. A lot of the tiny ESP32-C3 ones only do 3.3 V there, and the servos barely move on that.
 
 ### Find around the house
 
@@ -50,6 +50,16 @@ Prices are from December 2026. If you swap in a different board, make sure its s
 - 1 junk card you won't miss
 - A USB-C cable and a phone charger, 5 V and 2 A or more
 - A spare phone
+
+### Wake it up
+
+1. On a computer, open the [robot setup page](https://kealjones.com/card-sorter/robot.html) in Chrome or Edge. It puts the program on the board over USB, gets it on your Wi-Fi, and gives you a code. There's a wiring picture there too.
+2. On the phone, open the card sorter, tap **Robot**, and type in the code.
+3. Use **Line it up** to point the chute at each box, then start the camera and hit **Start sorting**.
+
+If it can't read a card after 4 seconds, the card goes in the last box. If that happens 3 times in a row, it stops, because it's probably out of cards.
+
+The phone and the board talk through a free public relay ([HiveMQ](https://www.hivemq.com/mqtt/public-mqtt-broker/)). All that goes over it is stuff like "turn to 90", but anyone with your code could move your robot.
 
 ### The cardboard
 
@@ -101,7 +111,6 @@ Prices are TCGplayer market prices from [tcgcsv.com](https://tcgcsv.com), refres
 - Tell apart reprints with the exact same picture, every time
 - Price graded cards. The prices are for loose ones
 - Price cards that aren't in English. It'll often still recognize one by the picture, but it shows the English card's price
-- Talk to the robot
 
 ## Work on it
 
@@ -113,6 +122,8 @@ npx http-server public   # run it on this computer
 ```
 
 The page is plain JavaScript in `public/`, and `public/core.js` is the interesting part. Every push to main goes live on GitHub Pages, and the same job runs daily for fresh prices. Rerun `npm run data` to add new cards.
+
+The robot's program is in `firmware/`. `firmware/build.sh` tests it, builds it with PlatformIO, and copies it to `public/robot/` for the setup page. The phone's half is `public/robot.js`.
 
 `node test/real.mjs <folder>` scores it on real photos and `node test/measure.mjs 1000` on fake ones.
 

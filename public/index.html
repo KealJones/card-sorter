@@ -70,11 +70,26 @@ button:focus-visible{outline:3px solid var(--pile);outline-offset:2px}
 <details id="edit" open><summary>Bins, in order</summary>
 <p><strong>The first match wins.</strong> Each card starts at bin 1 and stops at the first bin it fits. Drag a bin by its handle to move it up or down.</p>
 <ol id="bins"></ol><div class="row"><button id="add">Add a bin</button><button id="reset">Put these back to normal</button></div></details>
+<style>#robot{margin-top:20px;border-top:1px solid var(--line)}#robot>summary{padding:14px 0;font-weight:700;min-height:44px}#robot p{margin:8px 0}
+#robot input:not([type=checkbox]),#robot select{font:inherit;font-size:16px;min-height:44px;width:100%;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:#0f1013;color:var(--ink)}
+#robot .tick{display:flex;gap:12px;align-items:center;min-height:44px}#robot .tick input{width:24px;height:24px}#robot a{color:var(--pile)}#rmap{padding-left:24px}</style>
+<details id="robot"><summary>Robot</summary>
+<p id="rsay" role="status">Not connected</p>
+<div id="rjoin"><p>Built the cardboard one? <a href="./robot.html">Set up its board</a> on a computer, then type its code here.</p>
+<input id="rcode" aria-label="Robot code" placeholder="Robot code" autocapitalize="none" autocorrect="off" autocomplete="off" spellcheck="false" maxlength="10"><div class="row"><button id="rgo">Connect</button></div></div>
+<div id="rrun" hidden><div class="row"><button id="rstart" class="go">Start sorting</button><button id="rstop">Stop</button></div>
+<p><strong>Which box is which</strong>, from far left:</p><ol id="rmap"></ol>
+<p><strong>Line it up.</strong> Pick a spot, and the chute goes there. Nudge it until the lip sits in the middle of the notch.</p>
+<select id="rspot" aria-label="Spot"></select><div class="row"><button id="rless">Nudge left</button><button id="rmore">Nudge right</button></div>
+<label class="tick"><input type="checkbox" id="rflip"><span>It turns the wrong way</span></label>
+<label>How long to let each card fall, in milliseconds<input id="rhold" type="number" min="200" max="3000" step="50" inputmode="numeric"></label>
+<div class="row"><button id="rforget">Disconnect</button></div></div></details>
 </main>
 <script type="module">
 import { MAX_BINS, SETUPS, blocked, decide, evolvesFrom, expand, family, identify, plain, price, properName, suggest, sure, watcher } from './core.js';
 import { add, fromFile, remove, toFile } from './collection.js';
 import { get, set } from './store.js';
+import { FRESH, SPOTS, angle, boxes, runner } from './robot.js';
 const $ = (id) => document.getElementById(id), money = (v) => (v == null ? 'no price' : `$${v.toFixed(2)}`);
 const W = 720, H = 960, shot = new OffscreenCanvas(W, H).getContext('2d', { willReadFrequently: true });
 const COLORS = ['#ffc83d', '#f58fb5', '#6fd3f2', '#8fd46a', '#ff9a4d', '#a9b0ba', '#e8d9a8', '#ffffff', '#c9a6f5'];
@@ -175,16 +190,61 @@ function outline(q) {
 let count = null, idle = 0;
 function look() {
   try {
-    if ($('v').videoWidth) {
+    if ($('v').videoWidth && !(robot.state === 'moving')) { // nothing to read while the chute is turning
       const hit = identify(index, cards, read($('v'), $('v').videoWidth, $('v').videoHeight), W, H), yes = (count ??= watcher(cards))(hit);
       outline(hit?.quad);
-      if (yes) record(decide(cards, yes, setup()));
+      if (yes) { const d = decide(cards, yes, setup()); record(d); robot.card(box(d.bin)); }
       idle = hit && sure(cards, hit.top) ? 0 : idle + 1;
       if (idle === 12 && log.length) $('why').textContent = 'That was the last one. Looking for the next card.';
     }
   } catch (e) { $('why').textContent = `Reading hit a snag (${e.message}). Still trying.`; }
   setTimeout(look, 30);
 }
+// The robot. Orders go through a free public relay, since an iPhone page can't reach a board on the Wi-Fi directly.
+let cfg = { ...FRESH }, link = null, heardAt = 0;
+const box = (name) => { const { bins } = setup(); return boxes(bins)[bins.findIndex((b) => b.name === name)]; };
+const rsay = (text) => { $('rsay').textContent = text; };
+const robot = runner({ cfg: () => cfg, send: (s) => link?.publish(`card-sorter/${cfg.code}/do`, s), tell: rsay, last: () => box(setup().bins.at(-1).name) });
+const keep = () => { set('robot', cfg).catch(() => {}); };
+function drawRobot() {
+  const { bins } = setup(), where = boxes(bins);
+  $('rjoin').hidden = !!link; $('rrun').hidden = !link; $('rflip').checked = cfg.flip; $('rhold').value = cfg.hold; $('rcode').value = cfg.code;
+  $('rmap').replaceChildren(...SPOTS.map((_, i) => { const li = document.createElement('li'); li.textContent = bins[where.indexOf(i)]?.name ?? 'Empty'; return li; }));
+  const was = $('rspot').value || 'read';
+  $('rspot').replaceChildren(new Option('Reading spot (straight ahead)', 'read'), ...SPOTS.map((_, i) => new Option(`Box ${i + 1}`, i))); $('rspot').value = was;
+}
+async function join() {
+  cfg.code = $('rcode').value.trim().toLowerCase();
+  if (!/^[2-9a-z]{10}$/.test(cfg.code)) return rsay('That code should be 10 letters and numbers.');
+  $('rgo').disabled = true; rsay('Connecting');
+  try {
+    const { default: mqtt } = await import('https://cdn.jsdelivr.net/npm/mqtt@5.18.1/dist/mqtt.esm.js');
+    link = mqtt.connect('wss://broker.hivemq.com:8884/mqtt', { queueQoSZero: false }); heardAt = 0; const mine = link;
+    mine.on('connect', () => { mine.subscribe(`card-sorter/${cfg.code}/said`); mine.publish(`card-sorter/${cfg.code}/do`, 'hello'); });
+    mine.on('message', (_, m) => {
+      const text = String(m); if (!heardAt && robot.state === 'off') rsay('Connected'); heardAt = Date.now();
+      if (robot.heard(text)) count = null; // forget the last card, so two of the same in a row both count
+    });
+    keep(); drawRobot(); rsay('Waiting for the robot. Is it plugged in?');
+  } catch { link = null; rsay("Couldn't load the connection. Check the internet and try again."); }
+  $('rgo').disabled = false;
+}
+setInterval(() => {
+  if (!link) return;
+  robot.tick();
+  if (heardAt && Date.now() - heardAt > 15000 && robot.state === 'off') { heardAt = 0; rsay('Lost the robot. Waiting for it to come back.'); }
+}, 250);
+$('rgo').onclick = join;
+$('rstart').onclick = () => { if (!$('v').videoWidth) return rsay('Start the camera first.'); if (!heardAt) return rsay("The robot isn't connected yet."); count = null; robot.start(); };
+$('rstop').onclick = () => robot.stop();
+$('rforget').onclick = () => { robot.stop(); link.end(); link = null; cfg.code = ''; keep(); drawRobot(); rsay('Not connected'); };
+$('rspot').onchange = () => robot.point($('rspot').value);
+const nudge = (d) => { const k = $('rspot').value; cfg.nudge = { ...cfg.nudge, [k]: (cfg.nudge[k] ?? 0) + d }; keep(); robot.point(k); rsay(`${$('rspot').selectedOptions[0].text}: ${angle(cfg, k)}°`); };
+$('rless').onclick = () => nudge(-1); $('rmore').onclick = () => nudge(1);
+$('rflip').onchange = () => { cfg.flip = $('rflip').checked; keep(); robot.point($('rspot').value); };
+$('rhold').onchange = () => { cfg.hold = Math.min(3000, Math.max(200, +$('rhold').value || FRESH.hold)); keep(); drawRobot(); };
+get('robot').then((c) => { if (c) cfg = { ...FRESH, ...c }; drawRobot(); if (cfg.code) { $('robot').open = true; join(); } }).catch(drawRobot);
+
 $('go').onclick = async () => {
   try {
     const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1440 } } });
@@ -244,6 +304,7 @@ function picker(bin, i, changed) {
   draw(); return box;
 }
 function drawBins() {
+  drawRobot();
   const { bins } = setup(), make = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
   const move = (from, to) => { if (to < 0 || to > bins.length - 2 || to === from) return false; bins.splice(to, 0, ...bins.splice(from, 1)); open = -1; save(); drawBins(); return true; };
   $('bins').replaceChildren(...bins.map((bin, i) => {
