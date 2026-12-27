@@ -32,7 +32,8 @@ console.log(cards.length, 'cards');
 // Who evolves from whom, for names like "Pikachu+". From PokeAPI's open data.
 const table = async (f) => { const r = await fetch(`https://raw.githubusercontent.com/PokeAPI/pokeapi/master/data/v2/csv/${f}.csv`); if (!r.ok) throw new Error(`${f}: HTTP ${r.status}`);
   const [head, ...rows] = (await r.text()).trim().split('\n').map((l) => l.trim().split(',')); return rows.map((v) => Object.fromEntries(head.map((h, i) => [h, v[i]]))); };
-const english = new Map((await table('pokemon_species_names')).filter((n) => n.local_language_id === '9').map((n) => [n.pokemon_species_id, n.name.toLowerCase().replace(/[♀♂]/, '').trim()]));
-const from = Object.fromEntries((await table('pokemon_species')).filter((s) => s.evolves_from_species_id).map((s) => [english.get(s.id), english.get(s.evolves_from_species_id)]));
+const english = new Map((await table('pokemon_species_names')).filter((n) => n.local_language_id === '9').map((n) => [n.pokemon_species_id, n.name.replace(/[♀♂]/, '').trim()]));
+const key = (n) => n.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replaceAll('’', "'");
+const from = Object.fromEntries((await table('pokemon_species')).filter((s) => s.evolves_from_species_id).map((s) => [key(english.get(s.id)), key(english.get(s.evolves_from_species_id))]));
 if (Object.keys(from).length < 400) throw new Error('evolution list looks too short, not replacing it');
-writeFileSync('public/evolutions.js', `// Made by fetch.mjs. Each Pokémon and the one it evolves from.\nexport default ${JSON.stringify(from, null, 1)};\n`);
+writeFileSync('public/evolutions.js', `// Made by fetch.mjs. Each Pokémon and the one it evolves from, then every Pokémon's name.\nexport default ${JSON.stringify(from, null, 1)};\nexport const POKEMON = ${JSON.stringify([...new Set(english.values())].sort())};\n`);

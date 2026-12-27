@@ -10,7 +10,7 @@ Bins are checked in order and the first match wins, so drag them to set which on
 
 Every card scanned in the first pass also goes in a digital collection, with the date and price at each scan, plus what it's worth now. It lives in the browser, and saves to and loads from a JSON file.
 
-In a bin's names, `Pikachu+` adds what it evolves into, `Pikachu-` adds what it evolves from, and `Pikachu+-` is the whole family.
+Search for a Pokémon to add it to a bin, then tick which of its evolutions count too. Or type it: `Pikachu+` adds what it evolves into, `Pikachu-` adds what it evolves from, and `Pikachu+-` is the whole family.
 
 ## How it works
 

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { DIM, SETUPS, blocked, decide, describe, expand, fits, findCard, search } from '../public/core.js';
+import { DIM, SETUPS, blocked, decide, describe, expand, family, fits, findCard, properName, search, suggest } from '../public/core.js';
 const C = (name, prices, more = {}) => ({ name, set: 'Base Set', number: '1', rarity: 'Common', type: 'Fire', prices, ...more });
 const bin = (list, pass = 'first', score = 0.95) => decide(list, { top: list.map((_, card) => ({ card, score })) }, SETUPS[{ first: 0, good: 1, energy: 2 }[pass]]).bin;
 test('first pass', () => {
@@ -63,6 +63,7 @@ test('plus and minus follow evolutions', () => {
   assert.deepEqual(expand('Pikachu-'), ['pichu', 'pikachu']);
   assert.deepEqual(expand('Charmeleon +-'), ['charmander', 'charmeleon', 'charizard']);
   assert.deepEqual(expand('Wartortle±'), ['squirtle', 'wartortle', 'blastoise']);
+  for (const same of ['wartortle-+', 'WARTORTLE +-', 'wArToRtLe±']) assert.deepEqual(expand(same), ['squirtle', 'wartortle', 'blastoise']);
   assert.ok(['Squirtle', 'Blastoise VMAX', 'Mega Blastoise ex', 'Blastoise V'].every((n) => fits({ names: 'Wartortle+-' }, C(n, {}), 1)));
   assert.equal(expand('Eevee+').length, 9);
   assert.deepEqual(expand('Tandemaus+, Rotom'), ['tandemaus', 'maushold', 'rotom']);
@@ -72,4 +73,10 @@ test('names match whole words', () => {
   const has = (names, card) => fits({ names }, C(card, {}), 1);
   assert.ok(has('Mew', 'Mew ex')); assert.ok(!has('Mew', 'Mewtwo'));
   assert.ok(has('Pikachu+', "Lt. Surge's Raichu")); assert.ok(has('(Poke Ball)', 'Eevee (Poke Ball)'));
+});
+test('the picker finds Pokémon and their families', () => {
+  assert.equal(suggest('wart')[0], 'wartortle'); assert.equal(suggest('mew')[0], 'mew'); assert.equal(suggest('flabe')[0], 'flabebe');
+  assert.deepEqual(family('Blastoise'), ['squirtle', 'wartortle', 'blastoise']); assert.deepEqual(family('Rotom'), ['rotom']);
+  assert.equal(properName('ho-oh'), 'Ho-Oh'); assert.equal(properName('mr. mime'), 'Mr. Mime');
+  assert.ok(fits({ names: 'poke ball pattern' }, C('Eevee (Poké Ball Pattern)', {}), 1));
 });

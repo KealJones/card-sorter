@@ -63,13 +63,16 @@ button:focus-visible{outline:3px solid var(--pile);outline-offset:2px}
 .fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:4px 12px 12px}
 .fields label{display:grid;gap:4px;font-size:14px;color:var(--dim)}.fields .wide{grid-column:1/-1}
 .fields input,.fields select{font:inherit;font-size:16px;min-height:44px;width:100%;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:#0f1013;color:var(--ink)}
+.pick{display:grid;gap:8px}.found{display:grid;gap:4px}.found:empty{display:none}.found button{text-align:left;font-weight:500}
+.chips{display:grid;gap:8px}.chips>div{border:1px solid var(--line);border-radius:10px;background:#17181c}.chip{display:flex}.chip button{border:0;background:none}.which{flex:1;text-align:left;padding:8px 12px}.which:disabled{color:inherit;opacity:1}.x{width:48px;padding:0;font-size:22px}
+.pick small{display:block;font-weight:400;font-size:13px;color:var(--dim)}.fields .tick{display:flex;align-items:center;gap:12px;padding:6px 12px;min-height:44px;font-size:16px;color:var(--ink)}.fields .tick input{width:24px;height:24px;min-height:0;flex:none;accent-color:var(--pile)}
 </style>
 <details id="edit" open><summary>Bins, in order</summary>
 <p><strong>The first match wins.</strong> Each card starts at bin 1 and stops at the first bin it fits. Drag a bin by its handle to move it up or down.</p>
 <ol id="bins"></ol><div class="row"><button id="add">Add a bin</button><button id="reset">Put these back to normal</button></div></details>
 </main>
 <script type="module">
-import { MAX_BINS, SETUPS, blocked, decide, expand, findCard, identify, price } from './core.js';
+import { MAX_BINS, SETUPS, blocked, decide, evolvesFrom, expand, family, findCard, identify, plain, price, properName, suggest } from './core.js';
 import { add, fromFile, remove, toFile } from './collection.js';
 const $ = (id) => document.getElementById(id), money = (v) => (v == null ? 'no price' : `$${v.toFixed(2)}`);
 const W = 720, H = 960, shot = new OffscreenCanvas(W, H).getContext('2d', { willReadFrequently: true });
@@ -201,9 +204,43 @@ $('file').onchange = async (e) => {
 const usd = (v) => `$${Number.isInteger(v) ? v : v.toFixed(2)}`;
 function rule(b) {
   const p = b.min != null && b.max != null ? `${usd(b.min)} up to ${usd(b.max)}` : b.min != null ? `${usd(b.min)} and up` : b.max != null ? `under ${usd(b.max)}` : '';
-  return [b.names, b.types && `${b.types} type`, b.kind, p].filter(Boolean).join(' · ');
+  return [expand(b.names).map(properName).join(', '), b.types && `${b.types} type`, b.kind, p].filter(Boolean).join(' · ');
 }
 let open = -1; // which bin is unfolded for editing
+// Search for a Pokémon, tap to add it, then tick which of its family should count too.
+function picker(bin, i, changed) {
+  const box = document.createElement('div'), chips = document.createElement('div'), list = document.createElement('div'), input = document.createElement('input'), label = document.createElement('label');
+  box.className = 'wide pick'; chips.className = 'chips'; list.className = 'found'; input.id = `bin${i}-names`; input.type = 'search'; input.autocomplete = 'off'; input.autocapitalize = 'off'; input.spellcheck = false; input.placeholder = 'Search, or type Wartortle+-';
+  label.append('Pokémon or words in the card name', input); box.append(label, list, chips);
+  const button = (text, run, cls = '') => { const b = document.createElement('button'); b.type = 'button'; b.textContent = text; b.className = cls; b.onclick = run; return b; };
+  let opened = null;
+  const set = (names) => { bin.names = names.join(', '); if (!names.length) delete bin.names; save(); changed(); draw(); };
+  const put = (text) => { const extra = expand(text), have = expand(bin.names); input.value = ''; list.replaceChildren(); opened = family(extra[0])[0]; set([...new Set([...have, ...extra])]); input.focus(); };
+  function draw() {
+    const names = expand(bin.names), groups = Map.groupBy(names, (n) => family(n)[0]);
+    chips.replaceChildren(...[...groups].map(([root, picked]) => {
+      const all = family(root), wrap = document.createElement('div'), top = document.createElement('div'); top.className = 'chip';
+      const name = button(picked.map(properName).join(', '), () => { opened = opened === root ? null : root; draw(); }, 'which');
+      if (all.length < 2) name.disabled = true; else { name.setAttribute('aria-expanded', opened === root); name.append(Object.assign(document.createElement('small'), { textContent: `${picked.length} of ${all.length} in this family` })); }
+      const x = button('×', () => set(names.filter((n) => !picked.includes(n))), 'x'); x.setAttribute('aria-label', `Remove ${picked.map(properName).join(', ')}`);
+      top.append(name, x); wrap.append(top);
+      if (opened === root && all.length > 1) for (const n of all) {
+        const l = document.createElement('label'), c = document.createElement('input'), t = document.createElement('span'); l.className = 'tick'; c.type = 'checkbox'; c.checked = picked.includes(n);
+        c.id = `bin${i}-${n}`; c.onchange = () => { set(c.checked ? [...names, n] : names.filter((o) => o !== n)); $(c.id)?.focus(); };
+        t.append(properName(n)); if (evolvesFrom(n)) t.append(Object.assign(document.createElement('small'), { textContent: `Evolves from ${evolvesFrom(n)}` }));
+        l.append(c, t); wrap.append(l);
+      }
+      return wrap;
+    }));
+  }
+  input.oninput = () => {
+    const typed = input.value.trim(), found = suggest(typed);
+    list.replaceChildren(...found.map((n) => button(properName(n), () => put(n))));
+    if (typed && !found.includes(plain(typed))) list.append(button(`Use “${expand(typed).map(properName).join(', ')}”`, () => put(typed)));
+  };
+  input.onkeydown = (e) => { if (e.key !== 'Enter' || !input.value.trim()) return; e.preventDefault(); const v = input.value.trim(); put(/[,+±-]/.test(v) ? v : suggest(v)[0] ?? v); };
+  draw(); return box;
+}
 function drawBins() {
   const { bins } = setup(), make = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
   const move = (from, to) => { if (to < 0 || to > bins.length - 2 || to === from) return false; bins.splice(to, 0, ...bins.splice(from, 1)); open = -1; save(); drawBins(); return true; };
@@ -235,6 +272,10 @@ function drawBins() {
     }
     if (open !== i) return li;
     const f = make('div', 'fields'); li.append(f);
+    const refresh = () => [...$('bins').children].forEach((o, n) => { // refresh the summaries without closing the fields
+          if (n === bins.length - 1) return;
+          const t = o.querySelector('.open'), w = blocked(bins, n); t.replaceChildren(bins[n].name, make('small', '', rule(bins[n]))); if (w) t.append(make('small', 'bad', w));
+        });
     const field = (label, key, wide, tag = 'input') => {
       const l = make('label', wide ? 'wide' : '', label), e = make(tag); e.id = `bin${i}-${key}`;
       if (tag === 'select') e.append(...['', 'Foil', 'Full art', 'Energy', 'Trainer'].map((v) => new Option(v || 'Any', v)));
@@ -245,20 +286,13 @@ function drawBins() {
         if ((key === 'name' && (!v || bins.some((b) => b !== bin && b.name === v))) || (num && v && !(+v >= 0))) { e.value = bin[key] ?? ''; return; }
         if (v) bin[key] = num ? +v : v; else delete bin[key];
         save();
-        [...$('bins').children].forEach((o, n) => { // refresh the summaries without closing the fields
-          if (n === bins.length - 1) return;
-          const t = o.querySelector('.open'), w = blocked(bins, n); t.replaceChildren(bins[n].name, make('small', '', rule(bins[n]))); if (w) t.append(make('small', 'bad', w));
-        });
+        refresh();
       };
       l.append(e); f.append(l);
-      if (key === 'names') {
-        const hint = make('span'), tell = () => { hint.textContent = /[+±-]\s*(,|$)/.test(bin.names ?? '') ? `Takes: ${expand(bin.names).join(', ')}` : 'Wartortle+ adds Blastoise. Wartortle- adds Squirtle. Wartortle+- adds both. V, VMAX, ex and Mega cards always count.'; };
-        tell(); e.addEventListener('change', tell); l.append(hint);
-      }
     };
     field('Name', 'name', true);
     if (last) return li;
-    field('Pokémon or card names, with commas', 'names', true); field('Types, like Fire, Water', 'types', true);
+    f.append(picker(bin, i, refresh)); field('Types, like Fire, Water', 'types', true);
     field('Kind', 'kind', true, 'select'); field('From $', 'min'); field('Up to, not including $', 'max');
     const del = make('button', 'wide', 'Remove this bin'); del.disabled = bins.length < 3; del.onclick = () => { bins.splice(i, 1); open = -1; save(); drawBins(); }; f.append(del);
     return li;

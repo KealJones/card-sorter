@@ -1,6 +1,6 @@
 // Everything that decides which card this is and which bin it goes in.
 // The index builder, the tests and the page all import this one file.
-import from from './evolutions.js';
+import from, { POKEMON } from './evolutions.js';
 
 export const CARD_W = 200, CARD_H = 280;
 const LW = 16, LH = 22, CW = 8, CH = 11; // brightness grid, color grid
@@ -141,7 +141,9 @@ export const SETUPS = [
   { name: 'By energy', strict: false, bins: [
     ...['Grass', 'Fire', 'Water', 'Lightning', 'Psychic', 'Fighting', 'Darkness', 'Metal'].map((t) => ({ name: t, types: t })), { name: 'Other' }] },
 ];
-const words = (s) => (s ?? '').split(',').map((w) => w.trim().toLowerCase()).filter(Boolean);
+// Capitals, accents and curly quotes never matter.
+export const plain = (s) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replaceAll('’', "'").trim();
+const words = (s) => (s ?? '').split(',').map(plain).filter(Boolean);
 // "Pikachu+" is Pikachu and what it evolves into, "Pikachu-" is it and what it evolves from, "Pikachu+-" is the whole line.
 const known = new Map();
 export function expand(names) {
@@ -157,6 +159,23 @@ export function expand(names) {
   }))]);
   return known.get(names);
 }
+// Everyone in a Pokémon's evolution family, earliest first. Just itself if it doesn't evolve.
+export function family(name) {
+  let root = plain(name);
+  while (from[root]) root = from[root];
+  const all = [root];
+  for (const n of all) all.push(...Object.keys(from).filter((k) => from[k] === n));
+  return all;
+}
+const proper = new Map(POKEMON.map((n) => [plain(n), n]));
+export const evolvesFrom = (name) => proper.get(from[plain(name)]) ?? '';
+export const properName = (name) => proper.get(plain(name)) ?? name.replace(/(^|[\s(-])\p{L}/gu, (m) => m.toUpperCase());
+// Pokémon whose name starts with, then contains, what was typed.
+export function suggest(typed, max = 6) {
+  const t = plain(typed.replace(/[\s+±-]+$/, '')); if (!t) return [];
+  const hits = [...proper.keys(), 'poke ball pattern', 'master ball pattern', 'energy symbol pattern'].filter((n) => n.includes(t));
+  return hits.sort((a, b) => !a.startsWith(t) - !b.startsWith(t) || a.length - b.length).slice(0, max);
+}
 const letter = (ch) => /\p{L}/u.test(ch ?? '');
 // Whole words only, so Mew doesn't catch Mewtwo.
 function hasName(text, name) {
@@ -167,7 +186,7 @@ function hasName(text, name) {
 export function fits(bin, c, value) {
   const names = expand(bin.names), types = words(bin.types), priced = bin.min != null || bin.max != null;
   if (!names.length && !types.length && !bin.kind && !priced) return false;
-  return (!names.length || names.some((n) => hasName(c.name.toLowerCase(), n)))
+  return (!names.length || names.some((n) => hasName(plain(c.name), n)))
     && (!types.length || types.some((t) => c.type.toLowerCase().split(' ').includes(t) || c.name.toLowerCase().includes(`${t} energy`)))
     && (!bin.kind || kinds(c).includes(bin.kind))
     && (!priced || (value != null && value >= (bin.min ?? 0) && value < (bin.max ?? Infinity)));
