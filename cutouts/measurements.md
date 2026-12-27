@@ -1,179 +1,51 @@
-# Measurements for drawing the pieces by hand
+# Ruler sizes for every piece
 
-No printer needed. Lay each piece so its long bottom edge is level. Every pair is **across, up** in inches: across from the left edge, up from the bottom edge. Mark the outline points in order and join them.
+No printer needed. Every piece is a rectangle of cardboard about 5/32 in thick, then a few straight cuts and folds. Sizes are inches, across then up, measured from the left edge. Slots are as wide as your cardboard is thick, about 3/16.
 
-Sizes are for cardboard about 5/32 inch (0.16) thick, rounded to 1/16. Cut the first slot, try its tab, and trim until it fits before cutting the rest.
+## Box: Cut 9, 16 x 3
 
-## Base
+Fold at 3 1/4, 7 1/2, 10 3/4 and 15. In one long edge, cut a notch from 8 1/4 to 10, 3/4 deep.
 
-26 13/16 wide, 22 7/16 tall.
+## Tower: Cut 1, 22 3/4 x 16 1/4
 
-- **Outline:** 1 (13 15/16, 0), 2 (18 1/2, 1), 3 (22 1/2, 3 7/16), 4 (25 3/8, 7 1/8), 5 (26 13/16, 11 9/16), 6 (22 1/2, 16 7/16), 7 (16 7/8, 22 7/16), 8 (10 1/8, 22 7/16), 9 (0, 16 3/4), 10 (3/16, 15 5/16), 11 (3/8, 10 5/8), 12 (2 1/8, 6 5/16), 13 (5 1/4, 2 13/16), 14 (9 3/8, 5/8)
-- **Slot A:** (2 1/16, 15) to (3 3/16, 14 7/8) down its middle, 3/16 wide
-- **Slot A:** (2 3/16, 11) to (3 5/16, 11 1/4) down its middle, 3/16 wide
-- **Slot A:** (3 11/16, 7 5/16) to (4 11/16, 7 7/8) down its middle, 3/16 wide
-- **Slot A:** (6 3/8, 4 5/16) to (7 1/16, 5 3/16) down its middle, 3/16 wide
-- **Slot A:** (9 15/16, 2 7/16) to (10 1/4, 3 1/2) down its middle, 3/16 wide
-- **Slot A:** (13 7/8, 1 7/8) to (13 7/8, 3) down its middle, 3/16 wide
-- **Slot A:** (17 3/8, 3 3/4) to (17 13/16, 2 11/16) down its middle, 3/16 wide
-- **Slot A:** (20 1/2, 5 11/16) to (21 1/4, 4 13/16) down its middle, 3/16 wide
-- **Slot A:** (22 11/16, 8 1/2) to (23 11/16, 8) down its middle, 3/16 wide
-- **Slot A:** (23 13/16, 12) to (24 15/16, 11 13/16) down its middle, 3/16 wide
-- **Slot B:** (4 3/4, 14 5/16) to (4 13/16, 13 1/2) down its middle, 3/16 wide
-- **Slot B:** (5, 11 1/4) to (5 5/16, 10 1/2) down its middle, 3/16 wide
-- **Slot B:** (6 1/4, 8 1/2) to (6 13/16, 7 7/8) down its middle, 3/16 wide
-- **Slot B:** (8 3/8, 6 5/16) to (9 1/16, 5 7/8) down its middle, 3/16 wide
-- **Slot B:** (14 1/8, 4 5/8) to (14 15/16, 4 13/16) down its middle, 3/16 wide
-- **Slot B:** (17 1/16, 5 3/8) to (17 13/16, 5 13/16) down its middle, 3/16 wide
-- **Slot B:** (19 5/8, 7 1/8) to (20 1/8, 7 3/4) down its middle, 3/16 wide
-- **Slot B:** (21 7/16, 9 9/16) to (21 11/16, 10 3/8) down its middle, 3/16 wide
-- **Slot C:** (1/2, 14 15/16) to (9/16, 14) down its middle, 3/16 wide
-- **Slot C:** (3/4, 10 3/8) to (1 1/8, 9 9/16) down its middle, 3/16 wide
-- **Slot C:** (2 9/16, 6 3/16) to (3 3/16, 5 9/16) down its middle, 3/16 wide
-- **Slot C:** (5 11/16, 2 15/16) to (6 1/2, 2 1/2) down its middle, 3/16 wide
-- **Slot C:** (14 1/4, 3/8) to (15 1/8, 9/16) down its middle, 3/16 wide
-- **Slot C:** (18 11/16, 1 7/16) to (19 7/16, 1 7/8) down its middle, 3/16 wide
-- **Slot C:** (22 1/2, 3 15/16) to (23 1/16, 4 5/8) down its middle, 3/16 wide
-- **Slot C:** (25 3/16, 7 9/16) to (25 1/2, 8 7/16) down its middle, 3/16 wide
-- **Slot D:** (7/16, 16 1/4) to (1/2, 15 5/8) down its middle, 3/16 wide
-- **Slot G:** (13, 14 7/16) to (13 15/16, 14 7/16) down its middle, 3/16 wide
-- **Slot H:** (13 1/16, 12 3/8) to (14, 12 3/8) down its middle, 3/16 wide
-- **Slot L:** (12 1/16, 15 7/8) to (12 1/16, 17 7/16) down its middle, 3/16 wide
-- **Slot L:** (14 15/16, 15 7/8) to (14 15/16, 17 7/16) down its middle, 3/16 wide
-- **Slot M:** (12 1/16, 19 5/8) to (12 1/16, 21 1/8) down its middle, 3/16 wide
-- **Slot M:** (14 15/16, 19 5/8) to (14 15/16, 21 1/8) down its middle, 3/16 wide
-- **Hole:** (13 9/16, 4 5/8), (13 5/8, 3), (13 3/8, 2 15/16), (13 7/16, 1 7/8), (13 11/16, 1 7/8), (13 3/4, 11/16), (9 3/4, 1 1/4), (11, 5)
-- Every tab comes through from above and folds flat underneath.
+Fold at 10 and 12 3/4. Cut a 3 wide x 9 tall piece off both top corners. In each side cut a window 2 wide x 2 1/2 tall, 4 1/2 in from the side edge and 10 3/4 up. In the bottom edge cut four slots 1 1/2 deep, centered 1 and 6 1/2 in from each side edge.
 
-## Servo column
+Poke eight skewer holes in each side, measured in from its side edge: tray at 3 1/2 (10 1/4 up), 6 1/2 (9 3/4 up) and 7 1/4 (11 up); arm at 9 (13 1/4 up); phone rail at 3 1/2 (14 1/2 up) and 7 1/2 (15 1/2 up); bottle at 7 3/4 and 9 1/2 (both 1 up).
 
-9 3/16 wide, 9 1/2 tall.
+## Foot: Cut 2, 10 3/4 x 3
 
-- **Outline:** 1 (3 1/4, 0), 2 (4 1/16, 0), 3 (4 1/16, 3/4), 4 (7 1/4, 3/4), 5 (7 1/4, 1/2), 6 (7 5/16, 1/2), 7 (7 5/16, 0), 8 (8 1/8, 0), 9 (8 1/8, 1/2), 10 (8 3/16, 1/2), 11 (8 3/16, 3/4), 12 (9 3/16, 3/4), 13 (9 3/16, 6 15/16), 14 (4 5/8, 6 15/16), 15 (4 5/8, 8 13/16), 16 (4 1/2, 8 13/16), 17 (4 1/2, 9 1/2), 18 (2 13/16, 9 1/2), 19 (2 13/16, 8 13/16), 20 (2 11/16, 8 13/16), 21 (2 11/16, 6 15/16), 22 (11/16, 6 15/16), 23 (11/16, 5 7/16), 24 (0, 5 7/16), 25 (0, 4 9/16), 26 (11/16, 4 9/16), 27 (11/16, 2 5/8), 28 (0, 2 5/8), 29 (0, 1 3/4), 30 (11/16, 1 3/4), 31 (11/16, 3/4), 32 (3 3/16, 3/4), 33 (3 3/16, 1/2), 34 (3 1/4, 1/2)
-- **Fold toward you:** (2 5/8, 3/4) to (2 5/8, 6 15/16)
-- **Fold toward you:** (2 5/8, 6 15/16) to (4 11/16, 6 15/16)
-- **Fold toward you:** (2 3/4, 8 13/16) to (4 9/16, 8 13/16)
-- **Fold toward you:** (3 3/16, 1/2) to (4 1/16, 1/2)
-- **Fold toward you:** (4 11/16, 3/4) to (4 11/16, 6 15/16)
-- **Fold toward you:** (6 3/4, 3/4) to (6 3/4, 6 15/16)
-- **Fold toward you:** (7 1/4, 1/2) to (8 3/16, 1/2)
-- **Slot E:** (8 3/4, 1 3/4) to (8 3/4, 2 11/16) down its middle, 3/16 wide
-- **Slot F:** (8 3/4, 4 1/2) to (8 3/4, 5 7/16) down its middle, 3/16 wide
-- **Hole:** (8 3/16, 5 15/16), (7 1/4, 5 15/16), (7 1/4, 6 11/16), (8 3/16, 6 11/16)
-- **Hole:** (3 15/16, 7 3/4), (3 7/16, 7 3/4), (3 7/16, 8 5/8), (3 15/16, 8 5/8)
+In one long edge, cut two slots 1 1/2 deep, centered at 4 and 6 3/4.
 
-## End wall
+## Servo deck: Cut 1, 7 1/4 x 3
 
-5 9/16 wide, 5 5/16 tall.
+Fold at 2 and 5 1/4. Cut a hole 1/2 wide x 1 long in the middle, starting 1 from one long edge.
 
-- **Outline:** 1 (1 5/8, 0), 2 (2 11/16, 0), 3 (2 11/16, 3/4), 4 (4 11/16, 3/4), 5 (4 11/16, 1/2), 6 (4 3/4, 1/2), 7 (4 3/4, 0), 8 (5 1/4, 0), 9 (5 1/4, 1/2), 10 (5 5/16, 1/2), 11 (5 5/16, 3/4), 12 (5 9/16, 3/4), 13 (5 9/16, 4 5/16), 14 (4 5/16, 5 5/16), 15 (1/16, 5 5/16), 16 (1/16, 3 9/16), 17 (0, 3 9/16), 18 (0, 3/4), 19 (1 5/8, 3/4)
-- **Fold toward you:** (1 5/8, 1/2) to (2 11/16, 1/2)
-- **Fold toward you:** (4 5/16, 3/4) to (4 5/16, 5 5/16)
-- **Fold toward you:** (4 11/16, 1/2) to (5 5/16, 1/2)
+## Swivel: Cut 1, 7 3/4 x 2
 
-## Bin (make 8)
+Fold at 2 1/4 and 5 1/2. Poke a pencil hole in the exact middle.
 
-11 11/16 wide, 5 5/16 tall.
+Poke holes in both sides, up from the fold: 3/4 up at 1/4 from the front, 1 3/4 up at 1/4 from the back.
 
-- **Outline:** 1 (5/16, 0), 2 (1, 0), 3 (1, 1/2), 4 (1 1/16, 1/2), 5 (1 1/16, 3/4), 6 (4 9/16, 3/4), 7 (4 9/16, 1/2), 8 (4 5/8, 1/2), 9 (4 5/8, 0), 10 (5 5/8, 0), 11 (5 5/8, 1/2), 12 (5 11/16, 1/2), 13 (5 11/16, 3/4), 14 (10 5/8, 3/4), 15 (10 5/8, 1/2), 16 (10 11/16, 1/2), 17 (10 11/16, 0), 18 (11 7/16, 0), 19 (11 7/16, 3/4), 20 (11 11/16, 3/4), 21 (11 11/16, 5 5/16), 22 (10 7/16, 5 5/16), 23 (10 3/16, 2 1/8), 24 (8 7/8, 2 1/8), 25 (8 5/8, 5 5/16), 26 (3 1/16, 5 5/16), 27 (3 1/16, 3 9/16), 28 (2 1/4, 3 9/16), 29 (1 13/16, 3 1/8), 30 (1 1/16, 3 1/8), 31 (5/8, 3 9/16), 32 (0, 3 9/16), 33 (0, 3/4), 34 (1/4, 3/4), 35 (1/4, 1/2), 36 (5/16, 1/2)
-- **Fold toward you:** (1/4, 1/2) to (1 1/16, 1/2)
-- **Fold toward you:** (3, 3/4) to (3, 3 9/16)
-- **Fold toward you:** (4 9/16, 1/2) to (5 11/16, 1/2)
-- **Fold toward you:** (7 1/4, 3/4) to (7 1/4, 5 5/16)
-- **Fold toward you:** (10 5/8, 1/2) to (11 7/16, 1/2)
+## Turning chute: Cut 1, 5 1/4 x 13 1/4
 
-## Garbage bin
+Fold at 1 1/4 and 4, the long way. At one end, cut off the last 1/2 except from 2 1/4 to 3. That stub is the lip.
 
-11 11/16 wide, 5 1/4 tall.
+## Stack tray: Cut 1, 2 1/2 x 6 3/4
 
-- **Outline:** 1 (4 5/8, 0), 2 (5 5/8, 0), 3 (5 5/8, 7/16), 4 (5 11/16, 7/16), 5 (5 11/16, 11/16), 6 (11 11/16, 11/16), 7 (11 11/16, 5 1/4), 8 (10 7/16, 5 1/4), 9 (10 3/16, 2 1/16), 10 (8 7/8, 2 1/16), 11 (8 5/8, 5 1/4), 12 (3 1/16, 5 1/4), 13 (3 1/16, 3 1/2), 14 (2 1/4, 3 1/2), 15 (1 13/16, 3 1/16), 16 (1 1/16, 3 1/16), 17 (5/8, 3 1/2), 18 (0, 3 1/2), 19 (0, 11/16), 20 (4 9/16, 11/16), 21 (4 9/16, 7/16), 22 (4 5/8, 7/16)
-- **Fold toward you:** (3, 11/16) to (3, 3 1/2)
-- **Fold toward you:** (4 9/16, 7/16) to (5 11/16, 7/16)
-- **Fold toward you:** (7 1/4, 11/16) to (7 1/4, 5 1/4)
+Fold across at 3 3/4, toward you. Trim the top 1 3/4 of the short part down to a strip from 1/2 to 1 1/4.
 
-## Swivel
+## Phone rail: Cut 1, 8 1/4 x 18 1/2
 
-5 13/16 wide, 4 1/8 tall.
+Fold at 2 1/2 and 5 3/4, the long way. Cut a hole 1 3/4 square, 1/4 from one end and from 3 1/4 to 5 across.
 
-- **Outline:** 1 (1 3/16, 0), 2 (4 5/8, 0), 3 (5, 5/8), 4 (5 3/16, 5/8), 5 (5 11/16, 1 3/8), 6 (5 1/2, 1 3/8), 7 (5 13/16, 1 7/8), 8 (3 13/16, 1 7/8), 9 (3 13/16, 4 1/8), 10 (2, 4 1/8), 11 (2, 1 7/8), 12 (0, 1 7/8), 13 (5/16, 1 3/8), 14 (1/8, 1 3/8), 15 (5/8, 5/8), 16 (13/16, 5/8)
-- **Fold toward you:** (1 7/8, 0) to (1 7/8, 1 7/8)
-- **Fold toward you:** (2, 1 7/8) to (3 13/16, 1 7/8)
-- **Fold toward you:** (2, 2 5/16) to (3 13/16, 2 5/16)
-- **Fold toward you:** (3 15/16, 0) to (3 15/16, 1 7/8)
-- **Hole:** (3, 5/16), (2 13/16, 5/16), (2 13/16, 13/16), (2 3/4, 7/8), (2 3/4, 1), (2 13/16, 1 1/16), (2 13/16, 1 9/16), (3, 1 9/16), (3, 1), (3 1/16, 15/16), (3, 7/8)
-- **Hole:** (2 3/4, 2 15/16), (3 1/16, 2 15/16), (3 1/16, 3 3/8), (2 3/4, 3 3/8)
-- The slot in the middle holds the servo arm.
+Poke holes in both sides: 1/2 from the edge at 13 1/4 and 17 3/8 from the camera end, and 3/4 from the edge at 7 3/4 for the light.
 
-## Turning chute
+## Feed arm: Cut 1, 3 1/2 x 6
 
-7 3/8 wide, 11 13/16 tall.
+Fold at 1 and 2 1/2, the long way, toward you. Cut 3 off one end of the middle strip. At that end of the right-hand leg, cut a hole 1/2 wide x 1 long, 1/4 from the end and both edges.
 
-- **Outline:** 1 (5/16, 0), 2 (7 1/16, 0), 3 (7 3/8, 1/2), 4 (7 3/8, 4), 5 (6 1/4, 4 11/16), 6 (6 1/4, 10 11/16), 7 (5 3/16, 11 5/16), 8 (3 15/16, 11 5/16), 9 (3 15/16, 11 13/16), 10 (3 7/16, 11 13/16), 11 (3 7/16, 11 5/16), 12 (2 3/16, 11 5/16), 13 (1 1/8, 10 11/16), 14 (1 1/8, 4 11/16), 15 (0, 4), 16 (0, 1/2)
-- **Fold toward you:** (2 1/4, 0) to (2 1/4, 11 5/16)
-- **Fold toward you:** (3 7/16, 11 5/16) to (3 15/16, 11 5/16)
-- **Fold toward you:** (5 1/16, 0) to (5 1/16, 11 5/16)
-- **Slot J:** (2 11/16, 7/8) to (2 11/16, 1 15/16) down its middle, 3/16 wide
-- **Slot K:** (4 11/16, 7/8) to (4 11/16, 1 15/16) down its middle, 3/16 wide
-- At the lip, cut out a 1/4 in strip of the top paper and core. Leave the bottom paper as the hinge, so the lip flops freely.
+Poke a hole in both legs, 1/2 from the other end and 1/2 from the edge.
 
-## Lip pad
+## Lip pad: Cut 1 from a junk card, 3 1/2 x 1/2
 
-1/2 wide, 7/16 tall.
-
-- **Outline:** 1 (0, 0), 2 (1/2, 0), 3 (1/2, 7/16), 4 (0, 7/16)
-
-## Stack tray
-
-3 15/16 wide, 7 tall.
-
-- **Outline:** 1 (5/8, 0), 2 (3 5/16, 0), 3 (3 5/16, 5/8), 4 (3 15/16, 5/8), 5 (3 15/16, 2 5/8), 6 (3 5/16, 2 5/8), 7 (3 5/16, 3 7/8), 8 (3 15/16, 3 7/8), 9 (3 15/16, 4 9/16), 10 (3 5/16, 4 9/16), 11 (3 5/16, 4 3/4), 12 (2 1/4, 5), 13 (2 1/4, 7), 14 (1 5/16, 7), 15 (1 5/16, 5), 16 (5/8, 4 3/4), 17 (5/8, 4 9/16), 18 (0, 4 9/16), 19 (0, 3 7/8), 20 (5/8, 3 7/8), 21 (5/8, 2 5/8), 22 (0, 2 5/8), 23 (0, 5/8), 24 (5/8, 5/8)
-- **Fold toward you:** (5/8, 3 3/4) to (3 5/16, 3 3/4)
-
-## Tower side, right
-
-18 3/4 wide, 14 15/16 tall.
-
-- **Outline:** 1 (12 15/16, 0), 2 (14 5/16, 0), 3 (14 5/16, 1/2), 4 (14 3/8, 1/2), 5 (14 3/8, 3/4), 6 (16 9/16, 3/4), 7 (16 9/16, 1/2), 8 (16 5/8, 1/2), 9 (16 5/8, 0), 10 (18 1/16, 0), 11 (18 1/16, 3/4), 12 (18 3/4, 3/4), 13 (18 3/4, 13 3/16), 14 (10 7/16, 14 15/16), 15 (5 7/8, 14 15/16), 16 (5 1/8, 14 3/4), 17 (5 1/16, 14 7/8), 18 (4 1/8, 14 11/16), 19 (4 1/8, 14 1/2), 20 (2 3/16, 14), 21 (2 3/16, 14 3/16), 22 (1 3/16, 13 15/16), 23 (1 1/4, 13 13/16), 24 (0, 13 1/2), 25 (0, 12 1/2), 26 (7 3/16, 11 1/2), 27 (12 1/16, 11 1/2), 28 (12 1/16, 3/4), 29 (12 7/8, 3/4), 30 (12 7/8, 1/2), 31 (12 15/16, 1/2)
-- **Fold away from you:** (12 7/8, 1/2) to (14 3/8, 1/2)
-- **Fold away from you:** (16 9/16, 1/2) to (18 1/16, 1/2)
-- **Slot N:** (13, 9 11/16) to (15, 9 3/8) down its middle, 3/16 wide
-- **Slot S:** (16 1/8, 9 5/16) to (16 1/4, 10) down its middle, 3/16 wide
-- **Hole:** (13 9/16, 10 15/16), (15 3/4, 10 15/16), (15 3/4, 13 1/2), (13 9/16, 13 1/2)
-- **Hole:** (18 3/16, 11 15/16), (18 1/8, 12), (18 1/16, 11 15/16), (18 1/16, 11 7/8), (18 3/16, 11 7/8)
-- **Hole:** (6 13/16, 12), (6 3/4, 12), (6 11/16, 11 15/16), (6 3/4, 11 7/8), (6 13/16, 11 7/8)
-
-## Tower side, left
-
-18 3/4 wide, 14 15/16 tall.
-
-- **Outline:** 1 (12 15/16, 0), 2 (14 5/16, 0), 3 (14 5/16, 1/2), 4 (14 3/8, 1/2), 5 (14 3/8, 3/4), 6 (16 9/16, 3/4), 7 (16 9/16, 1/2), 8 (16 5/8, 1/2), 9 (16 5/8, 0), 10 (18 1/16, 0), 11 (18 1/16, 3/4), 12 (18 3/4, 3/4), 13 (18 3/4, 13 3/16), 14 (10 7/16, 14 15/16), 15 (5 7/8, 14 15/16), 16 (5 1/8, 14 3/4), 17 (5 1/16, 14 7/8), 18 (4 1/8, 14 11/16), 19 (4 1/8, 14 1/2), 20 (2 3/16, 14), 21 (2 3/16, 14 3/16), 22 (1 3/16, 13 15/16), 23 (1 1/4, 13 13/16), 24 (0, 13 1/2), 25 (0, 12 1/2), 26 (7 3/16, 11 1/2), 27 (12 1/16, 11 1/2), 28 (12 1/16, 3/4), 29 (12 7/8, 3/4), 30 (12 7/8, 1/2), 31 (12 15/16, 1/2)
-- **Fold away from you:** (12 7/8, 1/2) to (14 3/8, 1/2)
-- **Fold away from you:** (16 9/16, 1/2) to (18 1/16, 1/2)
-- **Slot N:** (13, 9 11/16) to (15, 9 3/8) down its middle, 3/16 wide
-- **Slot S:** (16 1/8, 9 5/16) to (16 1/4, 10) down its middle, 3/16 wide
-- **Hole:** (13 9/16, 10 15/16), (15 3/4, 10 15/16), (15 3/4, 13 1/2), (13 9/16, 13 1/2)
-- **Hole:** (18 3/16, 11 15/16), (18 1/8, 12), (18 1/16, 11 15/16), (18 1/16, 11 7/8), (18 3/16, 11 7/8)
-- **Hole:** (6 13/16, 12), (6 3/4, 12), (6 11/16, 11 15/16), (6 3/4, 11 7/8), (6 13/16, 11 7/8)
-
-## Phone shelf
-
-4 3/8 wide, 6 13/16 tall.
-
-- **Outline:** 1 (11/16, 0), 2 (3 11/16, 0), 3 (3 11/16, 5/8), 4 (4 3/8, 5/8), 5 (4 3/8, 6 13/16), 6 (0, 6 13/16), 7 (0, 5/8), 8 (11/16, 5/8)
-- **Fold toward you:** (11/16, 5/8) to (3 11/16, 5/8)
-- **Slot P:** (3/4, 1 15/16) to (3/4, 2 15/16) down its middle, 3/16 wide
-- **Slot P:** (3 5/8, 1 15/16) to (3 5/8, 2 15/16) down its middle, 3/16 wide
-- **Slot Q:** (3/4, 4 15/16) to (3/4, 5 15/16) down its middle, 3/16 wide
-- **Slot Q:** (3 5/8, 4 15/16) to (3 5/8, 5 15/16) down its middle, 3/16 wide
-- **Hole:** (1 3/8, 3/4), (3 1/16, 3/4), (3 1/16, 2 3/8), (1 3/8, 2 3/8)
-
-## Feed arm
-
-2 15/16 wide, 6 tall.
-
-- **Outline:** 1 (1/8, 0), 2 (3/4, 0), 3 (3/4, 2 11/16), 4 (13/16, 2 7/8), 5 (2 1/8, 2 7/8), 6 (2 3/16, 2 11/16), 7 (2 3/16, 0), 8 (2 13/16, 0), 9 (2 13/16, 3 13/16), 10 (2 15/16, 4 3/8), 11 (2 15/16, 6), 12 (2 1/16, 6), 13 (2 1/16, 4 5/8), 14 (2 1/8, 4 7/16), 15 (13/16, 4 7/16), 16 (7/8, 4 5/8), 17 (7/8, 6), 18 (0, 6), 19 (0, 4 3/8), 20 (1/8, 3 13/16)
-- **Fold toward you:** (13/16, 2 7/8) to (13/16, 4 7/16)
-- **Fold toward you:** (2 1/8, 2 7/8) to (2 1/8, 4 7/16)
-- **Hole:** (2 7/16, 7/16), (2 1/2, 1/2), (2 9/16, 7/16), (2 9/16, 3/8), (2 1/2, 5/16), (2 7/16, 3/8)
-- **Hole:** (2 3/4, 4 3/4), (2 3/4, 5 5/8), (2 1/4, 5 5/8), (2 1/4, 4 3/4)
-- **Hole:** (3/8, 1/2), (7/16, 1/2), (1/2, 7/16), (1/2, 3/8), (7/16, 5/16), (3/8, 5/16)
+Fold at 1, 1 3/4 and 2 1/2, all the same way, into a triangle.

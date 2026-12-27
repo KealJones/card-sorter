@@ -14,7 +14,9 @@ Search for a Pokémon to add it to a bin, then tick which of its evolutions coun
 
 ## The cardboard machine
 
-`cutouts/` has a full-size PDF for each cardboard piece, plus one with everything. `measurements.md` has ruler measurements for drawing them by hand instead. No glue: tabs go through slots and fold flat. Print at 100% and check the 1 inch line. Nobody has built one yet.
+Every cardboard piece starts as a rectangle that can be drawn with a pencil and ruler: 18 pieces from 9 patterns, plus a strip of junk card. No glue and no soldering. Sizes are in `cutouts/measurements.md`, and there's a full-size PDF for each piece for anyone who would rather print them.
+
+In simulation, 215 of 216 cards landed flat in the right box, at about 1.5 seconds each. Nobody has built one yet, and feeding one card at a time is untested.
 
 ## How it works
 
