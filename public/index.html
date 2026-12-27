@@ -220,12 +220,12 @@ async function join() {
   try {
     const { default: mqtt } = await import('https://cdn.jsdelivr.net/npm/mqtt@5.18.1/dist/mqtt.esm.js');
     link = mqtt.connect('wss://broker.hivemq.com:8884/mqtt', { queueQoSZero: false }); heardAt = 0; const mine = link;
-    mine.on('connect', () => { mine.subscribe(`card-sorter/${cfg.code}/said`); mine.publish(`card-sorter/${cfg.code}/do`, 'hello'); });
+    mine.on('connect', () => { mine.subscribe(`card-sorter/${cfg.code}/said`); mine.publish(`card-sorter/${cfg.code}/do`, 'hello'); if (!heardAt) rsay('Waiting for the robot. Is it plugged in?'); });
     mine.on('message', (_, m) => {
       const text = String(m); if (!heardAt && robot.state === 'off') rsay('Connected'); heardAt = Date.now();
       if (robot.heard(text)) count = null; // forget the last card, so two of the same in a row both count
     });
-    keep(); drawRobot(); rsay('Waiting for the robot. Is it plugged in?');
+    keep(); drawRobot(); rsay("Reaching the relay. If this doesn't change, your Wi-Fi may be blocking it.");
   } catch { link = null; rsay("Couldn't load the connection. Check the internet and try again."); }
   $('rgo').disabled = false;
 }
