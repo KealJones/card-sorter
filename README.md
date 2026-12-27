@@ -1,45 +1,118 @@
 # Card sorter
 
-Lay a trading card under a phone camera and this page says what it is, what it sells for, and which pile it goes in. It's the brain for a cardboard sorting machine, and it works by hand without the machine.
+Point your phone at a Pokémon card and it tells you what it is, what it's worth, and which pile it goes in. Most of them go in **Garbage**. That's a real bin.
 
-- **First pass:** a personal collection by name, full art, foil, energy, trainer, garbage (under $1), $1 to $5, and good stuff ($5 and up, or anything it isn't sure about).
-- **Good pile:** the good stuff again, split at $5, $10, $20, $50 and $100, plus future bets and "check me".
-- **By energy:** the eight energy types, plus other.
+**[Try it on your phone](https://kealjones.com/card-sorter/)**
 
-Bins are checked in order and the first match wins, so drag them to set which one gets first pick. Every bin can be renamed and given its own rule: card names, types, kind or price. Up to nine bins each.
+There's also a plan for a cardboard robot that does the sorting, because nobody wants to flip through 1,000 cards that are mostly worth 8 cents.
 
-Every card scanned in the first pass also goes in a digital collection, with the date and price at each scan, plus what it's worth now. It lives in the browser (IndexedDB), and saves to and loads from a JSON file.
+![3D model of the cardboard card sorter: a tower with a chute, a phone on top, and nine bins in a half circle](docs/machine.png)
 
-Search for a Pokémon to add it to a bin, then tick which of its evolutions count too. Or type it: `Pikachu+` adds what it evolves into, `Pikachu-` adds what it evolves from, and `Pikachu+-` is the whole family.
+## Where it's at
 
-## The cardboard machine
+- **The app works.** It reads real cards from a live phone camera, foils included.
+- **The robot is a plan.** In a computer simulation, 215 of 216 cards landed flat in the right bin, about 1.5 seconds each. Nobody has built one yet, and the program that runs the motors isn't written.
 
-Every cardboard piece starts as a rectangle that can be drawn with a pencil and ruler: 18 pieces from 9 patterns, plus a strip of junk card. No glue and no soldering. Sizes are in `cutouts/measurements.md`, and there's a full-size PDF for each piece for anyone who would rather print them.
+So if you cut one out today, you get a very nice cardboard tower that doesn't move.
 
-In simulation, 215 of 216 cards landed flat in the right box, at about 1.5 seconds each. Nobody has built one yet, and feeding one card at a time is untested.
+## Build the robot
+
+No 3D printer, no soldering, no glue. It's cardboard, skewers and rubber bands, plus about $20 to $23 of electronics before tax and shipping.
+
+| Get this | What it has |
+|---|---|
+| **[Shopping list](docs/shopping-list.pdf)** (PDF) | Everything to buy or dig out of a drawer, with checkboxes |
+| **[Build guide](docs/assembly.pdf)** (PDF) | What to cut, then 18 steps with a picture for each |
+| **[Ruler sizes](cutouts/measurements.md)** | Every fold, slot and hole, for drawing the pieces by hand |
+| **[Full-size cutouts](cutouts/all-pieces.pdf)** (PDF) | Print at 100% and trace. [One PDF per piece](cutouts) too |
+
+**Try this before you cut anything:** put a rubber band around a milk jug cap and roll it across a stack of about 20 junk cards. If it slides off one card at a time, you're good. If it grabs a clump, that's the part that needs fixing first.
+
+### Buy
+
+| Part | How many | Where | About |
+|---|---|---|---|
+| ESP32 board with a servo shield, already soldered | 1 | [Amazon](https://www.amazon.com/dp/B0H74SJNXP) | $13 |
+| SG90 servos, the 180 degree kind (not 360) | 2 | [Amazon 2-pack](https://www.amazon.com/dp/B0BHYNFZGJ) or [AliExpress](https://www.aliexpress.us/item/3256807825623296.html) | $7 to $10 |
+
+Prices are from December 2026. If you swap in a different board, make sure its servo pins can put out **5 V**. A lot of the tiny ESP32-C3 ones only do 3.3 V there, and the servos barely move on that.
+
+### Find around the house
+
+- 1 moving box, 18 × 18 × 24 in
+- 2 more boxes for it to stand on. Garbage drops into one, so make it a big one
+- 5 bamboo skewers, 12 in
+- 10 paper clips
+- Rubber bands, including one wide one
+- 1 milk jug cap, about 1½ in wide
+- 1 full half-liter water bottle, so the phone doesn't tip it over
+- 1 junk card you won't miss
+- A USB-C cable and a phone charger, 5 V and 2 A or more
+- A spare phone
+
+### The cardboard
+
+All 18 pieces fit on the four sides of that one box.
+
+| Piece | Cut | Inches |
+|---|---|---|
+| Bin | 9 | 16 × 3 |
+| Tower | 1 | 22¾ × 16¼ |
+| Foot | 2 | 10¾ × 3 |
+| Servo deck | 1 | 7¼ × 3 |
+| Swivel | 1 | 7¾ × 2 |
+| Chute | 1 | 5¼ × 13¼ |
+| Stack tray | 1 | 2½ × 6¾ |
+| Phone rail | 1 | 8¼ × 18½ |
+| Feed arm | 1 | 3½ × 6 |
+
+Those are the outside sizes. The [ruler sizes](cutouts/measurements.md) have the folds and holes.
+
+![Where every piece goes on the four sides of one moving box](docs/one-box.svg)
+
+## Use the app
+
+Open [kealjones.com/card-sorter](https://kealjones.com/card-sorter/), start the camera, and show it a card. It doesn't need to hold still.
+
+It comes with three setups:
+
+- **First pass:** cards you collect, full art, foil, energy, trainer, $1 to $5, garbage (under $1), and good stuff ($5 and up, or anything it isn't sure about)
+- **Good pile:** the good stuff again, split at $5, $10, $20, $50 and $100
+- **By energy:** the eight energy types, plus other
+
+Bins get checked top to bottom and the **first match wins**, so drag them into the order you want. Rename them, change what goes in them, make your own. Up to nine.
+
+To send a whole evolution line to a bin, search for a Pokémon and tick the ones you want, or type it. `Wartortle+` adds what it evolves into, `Wartortle-` adds what it came from, and `Wartortle+-` gets the whole family.
+
+Cards from the first pass also go in a digital collection, with the price on the day you scanned them. That lives in your browser and nowhere else, so save it to a file now and then.
 
 ## How it works
 
-`public/core.js` finds the card in the picture, straightens it, boils its picture down to 360 numbers and compares those with every card in the list. It all runs on the phone, so there's no daily limit.
+It all runs on your phone, with no AI model and no account. It finds the card's four edges, straightens it out, boils the picture down to 360 numbers, and compares those with about 28,000 cards. It only looks at the picture because on a reverse holo everything else is shiny, and the glare hides it.
 
-Prices are TCGplayer market prices from [tcgcsv.com](https://tcgcsv.com), saved into the page when the list is built.
+On [200 real phone photos](https://huggingface.co/datasets/Edobranchi/pokemon-card-phone-photos) of cards on carpet, lots of them in sleeves, it got the right name on all 200 and the exact card number on 184.
 
-## Use it
+Prices are TCGplayer market prices from [tcgcsv.com](https://tcgcsv.com), refreshed once a day.
+
+**What it can't do yet**
+
+- Tell a reverse holo or first edition from the plain version. If any version is worth $5 or more, the first pass puts it in good stuff
+- Tell apart reprints with the exact same picture, every time
+- Price graded cards. The prices are for loose ones
+- Read cards that aren't in English, on purpose anyway
+- Talk to the robot
+
+## Work on it
 
 ```sh
 npm install
-npm run data   # downloads about 28,000 cards and pictures the first time, then rebuilds prices
+npm run data             # downloads about 28,000 cards and pictures the first time
 npm test
 npx http-server public   # run it on this computer
 ```
 
-Every push to main puts `public/` on GitHub Pages (`.github/workflows/pages.yml`). In the repo's settings, set Pages to deploy from GitHub Actions once. The same job runs daily to refresh `prices.json`, which the page's **Update prices** button reads. Rerun `npm run data` to add new cards. Phones only allow the camera on an https page, which Pages is.
+The page is plain JavaScript in `public/`, and `public/core.js` is the interesting part. Every push to main goes live on GitHub Pages, and the same job runs daily for fresh prices. Rerun `npm run data` to add new cards.
 
-`node test/measure.mjs 1000` checks accuracy on pretend photos (turned, tinted, blurred, with glare). `node test/real.mjs <folder>` checks real phone photos: on 200 photos of cards on carpet, many in sleeves ([Edobranchi/pokemon-card-phone-photos](https://huggingface.co/datasets/Edobranchi/pokemon-card-phone-photos)), it got the right name on all 200 and the exact card number on 184.
+`node test/real.mjs <folder>` scores it on real photos and `node test/measure.mjs 1000` on fake ones.
 
-## Known limits
-
-- It can't tell a reverse holo or a first edition from the plain card. If any version is worth $5 or more, the card goes in good stuff.
-- Reprints with the same art can come up as the wrong set.
-- English cards only.
-- It doesn't talk to the machine's motors yet.
+Not affiliated with Nintendo, The Pokémon Company or TCGplayer.
