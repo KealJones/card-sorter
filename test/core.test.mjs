@@ -51,3 +51,9 @@ test('a foil trainer goes to whichever bin is higher', () => {
   assert.equal(put(foil, trainer), 'Foil');
   assert.equal(put(trainer, foil), 'Trainer');
 });
+test('a card that also comes with a Poke Ball pattern goes to the bin looking for them', () => {
+  const list = [C('Eevee', { Normal: 0.1 }, { number: '5' }), C('Eevee (Poke Ball Pattern)', { Holofoil: 2 }, { number: '5' }), C('Oddish', { Normal: 0.1 }, { number: '6' })];
+  const put = (card) => decide(list, { top: [{ card, score: 1 }] }, SETUPS[0]);
+  assert.equal(put(0).bin, 'My collection'); assert.match(put(0).why, /Poke Ball Pattern/);
+  assert.equal(put(2).bin, 'Garbage');
+});

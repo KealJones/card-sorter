@@ -129,7 +129,7 @@ const LOOKALIKE = 0.04; // cards this close to the best are treated as possibly 
 export const MAX_BINS = 9;
 export const SETUPS = [
   { name: 'First pass', strict: false, bins: [
-    { name: 'My collection', names: 'Rotom, Psyduck, Mimikyu, Morpeko, Pikachu, Maushold' },
+    { name: 'My collection', names: 'Rotom, Psyduck, Mimikyu, Morpeko, Pikachu, Maushold, Poke Ball Pattern, Master Ball Pattern, (Poke Ball)' },
     { name: 'Full art', kind: 'Full art', max: 5 }, { name: 'Foil', kind: 'Foil', max: 5 },
     { name: 'Energy', kind: 'Energy', max: 5 }, { name: 'Trainer', kind: 'Trainer', max: 5 },
     { name: '$1 to $5', min: 1, max: 5 }, { name: 'Garbage', max: 1 }, { name: 'Good stuff' }] },
@@ -184,7 +184,12 @@ export function blocked(bins, i) {
 export function decide(cards, result, { bins, strict }) {
   const [top] = result.top, card = cards[top.card], last = bins.at(-1).name;
   const maybe = result.top.filter((t) => t.score >= top.score - LOOKALIKE).map((t) => cards[t.card]);
+  // Poké Ball and other pattern versions share the plain card's set, number and often its picture.
+  if (card.number) maybe.push(...cards.filter((c) => c.number === card.number && c.set === card.set && !maybe.includes(c)));
   if (top.score < SURE) return { bin: last, why: "Can't tell which card this is", card: null, value: null, score: top.score, maybe };
+  // A bin that asks for cards by name also gets a card that might be one of them, for a person to look at.
+  const hunted = bins.slice(0, -1).find((b) => fits(b, card, price(card)) || (words(b.names).length && maybe.some((c) => fits(b, c, price(c)))));
+  if (hunted && !fits(hunted, card, price(card))) return { bin: hunted.name, why: `Might be ${maybe.find((c) => fits(hunted, c, price(c))).name}. Check it.`, card, value: price(card), score: top.score, maybe };
   const place = (c, v) => (bins.slice(0, -1).find((b) => fits(b, c, v)) ?? bins.at(-1)).name;
   const value = price(card), likely = place(card, value);
   const could = new Set(maybe.flatMap((c) => { const p = Object.values(c.prices).filter((v) => v != null); return (p.length ? p : [null]).map((v) => place(c, v)); }));
