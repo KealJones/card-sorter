@@ -72,18 +72,24 @@ button:focus-visible{outline:3px solid var(--pile);outline-offset:2px}
 <ol id="bins"></ol><div class="row"><button id="add">Add a bin</button><button id="reset">Put these back to normal</button></div></details>
 </main>
 <script type="module">
-import { MAX_BINS, SETUPS, blocked, decide, evolvesFrom, expand, family, identify, plain, price, properName, suggest, watcher } from './core.js';
+import { MAX_BINS, SETUPS, blocked, decide, evolvesFrom, expand, family, identify, plain, price, properName, suggest, sure, watcher } from './core.js';
 import { add, fromFile, remove, toFile } from './collection.js';
+import { get, set } from './store.js';
 const $ = (id) => document.getElementById(id), money = (v) => (v == null ? 'no price' : `$${v.toFixed(2)}`);
 const W = 720, H = 960, shot = new OffscreenCanvas(W, H).getContext('2d', { willReadFrequently: true });
 const COLORS = ['#ffc83d', '#f58fb5', '#6fd3f2', '#8fd46a', '#ff9a4d', '#a9b0ba', '#e8d9a8', '#ffffff', '#c9a6f5'];
 let cards, index, byId = new Map(), own = {}, setups = structuredClone(SETUPS), now = 0, log = [];
-try { own = JSON.parse(localStorage.own ?? '{}'); } catch { /* storage off */ }
-try { log = JSON.parse(localStorage.log ?? '[]'); setups = JSON.parse(localStorage.setups ?? 'null') ?? setups; now = Math.min(setups.length - 1, +localStorage.now || 0); } catch { /* storage off */ }
+const lost = () => { $('note').textContent = "This browser isn't keeping your list. Save a file before you close the page."; };
+try {
+  const old = localStorage.log && { own: JSON.parse(localStorage.own ?? '{}'), log: JSON.parse(localStorage.log), setups: JSON.parse(localStorage.setups ?? 'null'), now: +localStorage.now }; // where lists lived before IndexedDB
+  const kept = await get('state') ?? old;
+  if (kept) { ({ own, log } = kept); setups = kept.setups ?? setups; now = Math.min(setups.length - 1, kept.now || 0); }
+  navigator.storage?.persist?.().catch(() => {}); // asks the browser not to clear it
+} catch { lost(); }
 const setup = () => setups[now];
 const collecting = () => setup().collect ?? now === 0; // later passes scan the same cards again
 
-function save() { try { localStorage.own = JSON.stringify(own); localStorage.log = JSON.stringify(log); localStorage.setups = JSON.stringify(setups); localStorage.now = now; } catch { $('note').textContent = "This browser isn't keeping your list. Save a file before you close the page."; } }
+function save() { set('state', { own, log, setups, now }).catch(lost); }
 function item(left, note, right) {
   const li = document.createElement('li'), a = document.createElement('span'), b = document.createElement('span');
   a.textContent = left; b.textContent = right;
@@ -166,13 +172,15 @@ function outline(q) {
 }
 
 // Reads nonstop, moving or not. watcher() decides when a card counts, so holding still never matters.
-let count = null;
+let count = null, idle = 0;
 function look() {
   try {
     if ($('v').videoWidth) {
       const hit = identify(index, cards, read($('v'), $('v').videoWidth, $('v').videoHeight), W, H), yes = (count ??= watcher(cards))(hit);
       outline(hit?.quad);
       if (yes) record(decide(cards, yes, setup()));
+      idle = hit && sure(cards, hit.top) ? 0 : idle + 1;
+      if (idle === 12 && log.length) $('why').textContent = 'That was the last one. Looking for the next card.';
     }
   } catch (e) { $('why').textContent = `Reading hit a snag (${e.message}). Still trying.`; }
   setTimeout(look, 30);
@@ -308,40 +316,29 @@ $('copy').onclick = async () => {
   setTimeout(() => { $('copy').textContent = 'Copy list'; }, 2000);
 };
 // Prices: the list ships with some, and the button swaps in today's. A failed update changes nothing.
-const KEEP = './saved-prices';
 function usePrices({ date, prices }) {
   for (const c of cards) if (prices[c.id]) c.prices = prices[c.id];
   drawOwn();
   $('when').textContent = `Prices from ${new Date(date).toLocaleDateString()}.`;
 }
 async function savedPrices() {
-  try { const r = await (await caches.open('prices')).match(KEEP); if (r) usePrices(await r.json()); } catch { /* storage off */ }
-  try { $('fresh').hidden = !(await fetch('./api/groups')).ok; } catch { /* this copy has no price server */ }
+  try { const p = await get('prices'); if (p) usePrices(p); } catch { /* storage off */ }
+  try { $('fresh').hidden = !(await fetch('./prices.json', { method: 'HEAD' })).ok; } catch { /* this copy has no price file */ }
 }
 $('update').onclick = async () => {
-  const b = $('update'); b.disabled = true;
+  const b = $('update'); b.disabled = true; b.textContent = 'Updating';
   try {
-    const ask = async (f) => { const r = await fetch(`./api/${f}`); if (!r.ok) throw new Error(`error ${r.status}`); return (await r.json()).results; };
-    const todo = (await ask('groups')).map((g) => g.groupId), total = todo.length, prices = {};
-    let got = 0;
-    await Promise.all(Array.from({ length: 6 }, async () => {
-      for (let id; (id = todo.pop()); ) {
-        for (const p of await ask(`${id}/prices`)) (prices[p.productId] ??= {})[p.subTypeName] = p.marketPrice ?? p.midPrice;
-        b.textContent = `Updating, ${++got} of ${total} sets`;
-      }
-    }));
-    const fresh = { date: Date.now(), prices };
-    usePrices(fresh);
-    try { await (await caches.open('prices')).put(KEEP, new Response(JSON.stringify(fresh))); } catch { /* used now, not kept */ }
+    const r = await fetch('./prices.json', { cache: 'no-cache' }); if (!r.ok) throw new Error(`error ${r.status}`);
+    const p = await r.json(); usePrices(p); set('prices', p).catch(() => {}); // used now even if it can't be kept
     b.textContent = 'Prices updated';
   } catch (e) { b.textContent = `Update failed (${e.message}). Tap to retry`; }
   b.disabled = false;
 };
 draw(); drawBins();
 try {
-  const get = async (f) => { const r = await fetch(f); if (!r.ok) throw new Error(`${f}: ${r.status}`); return r; };
-  const list = get('./cards.json').then((r) => r.json()), r = await get('./index.bin'), parts = []; let got = 0;
-  for (const rd = r.body.getReader(); ; ) { const { done: end, value } = await rd.read(); if (end) break; parts.push(value); got += value.length; $('msg').textContent = `Loading the card list, ${(got / 1e6).toFixed(0)} of about 15 MB`; }
+  const load = async (f) => { const r = await fetch(f); if (!r.ok) throw new Error(`${f}: ${r.status}`); return r; };
+  const list = load('./cards.json').then((r) => r.json()), r = await load('./index.bin'), parts = []; let got = 0;
+  for (const rd = r.body.getReader(); ; ) { const { done: end, value } = await rd.read(); if (end) break; parts.push(value); got += value.length; $('msg').textContent = `Loading the card list, ${(got / 1e6).toFixed(0)} of about 10 MB`; }
   index = new Int8Array(await new Blob(parts).arrayBuffer()); cards = await list; byId = new Map(cards.map((c) => [c.id, c])); drawOwn();
   await savedPrices();
   $('msg').textContent = `${cards.length.toLocaleString()} cards loaded.`; $('go').hidden = $('pic').hidden = false;

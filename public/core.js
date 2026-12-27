@@ -3,15 +3,16 @@
 import from, { POKEMON } from './evolutions.js';
 
 export const CARD_W = 200, CARD_H = 280;
-const LW = 16, LH = 22, CW = 8, CH = 11; // brightness grid, color grid
+const LW = 20, LH = 12, CW = 10, CH = 6; // brightness grid, color grid
 export const DIM = LW * LH + 2 * CW * CH;
 
 // Average brightness and color of each grid cell, made independent of exposure and tint.
+// Only the picture window is used: on a reverse holo the rest of the card is foil, and its glare hides everything.
 export function describe(px, w = CARD_W, h = CARD_H) {
-  const x0 = w * 0.05, y0 = h * 0.04, iw = w - 2 * x0, ih = h - 2 * y0; // skip edge and rounded corners
+  const x0 = w * 0.09, y0 = h * 0.11, iw = w * 0.82, ih = h * 0.35;
   const grid = (gw, gh, chans) => {
     const sum = chans.map(() => new Float32Array(gw * gh)), n = new Float32Array(gw * gh);
-    for (let y = Math.ceil(y0); y < h - y0; y++) for (let x = Math.ceil(x0); x < w - x0; x++) {
+    for (let y = Math.ceil(y0); y < y0 + ih; y++) for (let x = Math.ceil(x0); x < x0 + iw; x++) {
       const c = Math.min(gh - 1, ((y - y0) / ih * gh) | 0) * gw + Math.min(gw - 1, ((x - x0) / iw * gw) | 0);
       const i = (y * w + x) * 4, r = px[i], g = px[i + 1], b = px[i + 2];
       n[c]++;
