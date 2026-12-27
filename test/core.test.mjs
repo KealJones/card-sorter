@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { DIM, decide, describe, findCard, search } from '../public/core.js';
+import { DIM, SETUPS, decide, describe, findCard, search } from '../public/core.js';
 const C = (name, prices, more = {}) => ({ name, set: 'Base Set', number: '1', rarity: 'Common', type: 'Fire', prices, ...more });
-const bin = (list, pass = 'first', score = 0.95) => decide(list, { top: list.map((_, card) => ({ card, score })) }, pass).bin;
+const bin = (list, pass = 'first', score = 0.95) => decide(list, { top: list.map((_, card) => ({ card, score })) }, SETUPS[{ first: 0, good: 1, energy: 2 }[pass]]).bin;
 test('first pass', () => {
-  assert.equal(bin([C('a', { Normal: 0.99 })]), 'Under $1');
+  assert.equal(bin([C('a', { Normal: 0.99 })]), 'Garbage');
   assert.equal(bin([C('a', { Normal: 1 })]), '$1 to $5');
   assert.equal(bin([C('a', { Normal: 5 })]), 'Good stuff');
   assert.equal(bin([C('a', { Holofoil: 2 })]), 'Foil');
@@ -28,4 +28,10 @@ test('no card, no answer; a card matches itself', () => {
   const card = Uint8ClampedArray.from({ length: 200 * 280 * 4 }, (_, i) => (i * 7919) % 251 ^ (i >> 9));
   const d = describe(card); assert.equal(d.length, DIM);
   assert.ok(search(d, d)[0].score > 0.95);
+});
+test('collection and energy setups', () => {
+  assert.equal(bin([C('Surfing Pikachu', { Normal: 0.2 })]), 'My collection');
+  assert.equal(bin([C('Charmander', { Normal: 0.2 })], 'energy'), 'Fire');
+  assert.equal(bin([C('Metal Energy', { Normal: 0.2 }, { type: 'Basic Energy' })], 'energy'), 'Metal');
+  assert.equal(bin([C('Potion', { Normal: 0.2 }, { type: 'Item' })], 'energy'), 'Other');
 });

@@ -123,10 +123,31 @@ export function identify(index, px, w, h) {
 const SURE = 0.78;     // below this the photo doesn't really look like the best card (see test/measure.mjs)
 const LOOKALIKE = 0.04; // cards this close to the best are treated as possibly the same art
 
-export const BINS = {
-  first: ['Under $1', '$1 to $5', 'Foil', 'Full art', 'Energy', 'Trainer', 'Good stuff'],
-  good: ['$5 to $10', '$10 to $20', '$20 to $50', '$50 to $100', '$100 and up', 'Under $5', 'Check me'],
-};
+// A setup is a list of up to 9 bins, checked top to bottom: a card goes in the first one it fits.
+// A bin's filled-in fields must all fit. One with none filled in takes nothing. The last bin takes the rest.
+// strict: a card that could belong in two bins goes in the last one.
+export const MAX_BINS = 9;
+export const SETUPS = [
+  { name: 'First pass', strict: false, bins: [
+    { name: 'My collection', names: 'Rotom, Psyduck, Mimikyu, Morpeko, Pikachu, Maushold' },
+    { name: 'Full art', kind: 'Full art', max: 5 }, { name: 'Foil', kind: 'Foil', max: 5 },
+    { name: 'Energy', kind: 'Energy', max: 5 }, { name: 'Trainer', kind: 'Trainer', max: 5 },
+    { name: 'Garbage', max: 1 }, { name: '$1 to $5', min: 1, max: 5 }, { name: 'Good stuff' }] },
+  { name: 'Good pile', strict: true, bins: [
+    { name: 'Future bets' }, { name: 'Under $5', max: 5 }, { name: '$5 to $10', min: 5, max: 10 }, { name: '$10 to $20', min: 10, max: 20 },
+    { name: '$20 to $50', min: 20, max: 50 }, { name: '$50 to $100', min: 50, max: 100 }, { name: '$100 and up', min: 100 }, { name: 'Check me' }] },
+  { name: 'By energy', strict: false, bins: [
+    ...['Grass', 'Fire', 'Water', 'Lightning', 'Psychic', 'Fighting', 'Darkness', 'Metal'].map((t) => ({ name: t, types: t })), { name: 'Other' }] },
+];
+const words = (s) => (s ?? '').split(',').map((w) => w.trim().toLowerCase()).filter(Boolean);
+export function fits(bin, c, value) {
+  const names = words(bin.names), types = words(bin.types), priced = bin.min != null || bin.max != null;
+  if (!names.length && !types.length && !bin.kind && !priced) return false;
+  return (!names.length || names.some((n) => c.name.toLowerCase().includes(n)))
+    && (!types.length || types.some((t) => c.type.toLowerCase().split(' ').includes(t) || c.name.toLowerCase().includes(`${t} energy`)))
+    && (!bin.kind || kind(c) === bin.kind)
+    && (!priced || (value != null && value >= (bin.min ?? 0) && value < (bin.max ?? Infinity)));
+}
 
 export function kind(c) {
   const modern = /^(SV|ME)\d*:/.test(c.set);
@@ -143,20 +164,15 @@ export function price(c) {
   return p.Normal ?? p.Holofoil ?? p.Unlimited ?? p['Unlimited Holofoil'] ?? Object.values(p)[0] ?? null;
 }
 
-// Rule for doubt: a card that might be worth $5 or more is never dropped in a cheap bin.
-export function decide(cards, result, pass) {
-  const [top] = result.top, card = cards[top.card];
-  const known = top.score >= SURE;
+// Doubt: if any version it could be belongs in the last bin, it goes there, so a maybe-valuable card is never lost.
+export function decide(cards, result, { bins, strict }) {
+  const [top] = result.top, card = cards[top.card], last = bins.at(-1).name;
   const maybe = result.top.filter((t) => t.score >= top.score - LOOKALIKE).map((t) => cards[t.card]);
-  const all = maybe.flatMap((c) => { const p = Object.values(c.prices).filter((v) => v != null); return p.length ? p : [null]; });
-  const value = price(card), low = Math.min(...all.map((v) => v ?? 0)), high = Math.max(...all.map((v) => v ?? Infinity));
-  const tier = (v) => BINS.good[v < 5 ? 5 : v < 10 ? 0 : v < 20 ? 1 : v < 50 ? 2 : v < 100 ? 3 : 4];
-  let bin, why = '';
-  if (!known) { bin = pass === 'first' ? 'Good stuff' : 'Check me'; why = "Can't tell which card this is"; }
-  else if (pass === 'first') {
-    bin = high >= 5 ? 'Good stuff' : kind(card) ?? (value < 1 ? 'Under $1' : '$1 to $5');
-    if (high >= 5 && !(value >= 5)) why = high === Infinity ? 'No price for it' : `Another version is worth up to $${high.toFixed(2)}`;
-  } else if (tier(low) !== tier(high)) { bin = 'Check me'; why = high === Infinity ? 'No price for it' : `Could be $${low.toFixed(2)} to $${high.toFixed(2)}`; }
-  else bin = tier(value);
-  return { bin, why, card: known ? card : null, value: known ? value : null, score: top.score, maybe };
+  if (top.score < SURE) return { bin: last, why: "Can't tell which card this is", card: null, value: null, score: top.score, maybe };
+  const place = (c, v) => (bins.slice(0, -1).find((b) => fits(b, c, v)) ?? bins.at(-1)).name;
+  const value = price(card), likely = place(card, value);
+  const could = new Set(maybe.flatMap((c) => { const p = Object.values(c.prices).filter((v) => v != null); return (p.length ? p : [null]).map((v) => place(c, v)); }));
+  const doubt = likely !== last && (could.has(last) || (strict && could.size > 1));
+  const why = doubt ? `Looks like ${likely}, but another version of it might not be` : value == null && likely === last ? 'No price for it' : '';
+  return { bin: doubt ? last : likely, why, card, value, score: top.score, maybe };
 }

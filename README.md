@@ -2,12 +2,15 @@
 
 Lay a trading card under a phone camera and this page says what it is, what it sells for, and which pile it goes in. It's the brain for a cardboard sorting machine, and it works by hand without the machine.
 
-- **First pass:** under $1, $1 to $5, foil, full art, energy, trainer, and good stuff ($5 and up, or anything it isn't sure about).
-- **Good pile:** the good stuff again, split at $10, $20, $50 and $100, plus a "check me" pile.
+- **First pass:** a personal collection by name, full art, foil, energy, trainer, garbage (under $1), $1 to $5, and good stuff ($5 and up, or anything it isn't sure about).
+- **Good pile:** the good stuff again, split at $5, $10, $20, $50 and $100, plus future bets and "check me".
+- **By energy:** the eight energy types, plus other.
+
+Every bin can be renamed and given its own rule: card names, types, kind or price. Up to nine bins each.
 
 ## How it works
 
-`public/core.js` finds the card in the picture, straightens it, boils it down to 528 numbers and compares those with every card in the list. It all runs on the phone, so there's no daily limit and no server.
+`public/core.js` finds the card in the picture, straightens it, boils it down to 528 numbers and compares those with every card in the list. It all runs on the phone, so there's no daily limit.
 
 Prices are TCGplayer market prices from [tcgcsv.com](https://tcgcsv.com), saved into the page when the list is built.
 
@@ -17,10 +20,11 @@ Prices are TCGplayer market prices from [tcgcsv.com](https://tcgcsv.com), saved 
 npm install
 npm run data   # downloads about 28,000 cards and pictures the first time, then rebuilds prices
 npm test
-npx serve public
+npx wrangler dev      # run it on this computer
+npx wrangler deploy   # put it on a free Cloudflare address, for the phone
 ```
 
-Rerun `npm run data` for fresh prices. Phones only allow the camera on an https page, so put `public/` on an https host to use it there.
+The page's **Update prices** button pulls the latest prices for the cards it already knows. Rerun `npm run data` to add new cards. Phones only allow the camera on an https page, which the Cloudflare address is.
 
 `node test/measure.mjs 1000` checks accuracy on pretend photos (turned, tinted, blurred, with glare). It hasn't been measured on real ones.
 

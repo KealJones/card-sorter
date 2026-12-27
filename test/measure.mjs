@@ -1,6 +1,6 @@
 // How well does the page's own code do on pretend photos? node test/measure.mjs [cards]
 import { readFileSync } from 'node:fs';
-import { DIM, decide, identify, price, findCard, search, describe, flatten } from '../public/core.js';
+import { SETUPS, decide, identify, price } from '../public/core.js';
 import { fakePhoto, random } from './fake-photo.mjs';
 const cards = JSON.parse(readFileSync('public/cards.json')), index = new Int8Array(readFileSync('public/index.bin'));
 const N = +process.argv[2] || 300, rnd = random(7);
@@ -9,11 +9,11 @@ for (let i = 0; i < N; i++) {
   const c = (rnd() * cards.length) | 0, f = await fakePhoto(`cache/img/${cards[c].id}.jpg`, rnd);
   const t0 = performance.now(), hit = identify(index, f.px, f.w, f.h); ms += performance.now() - t0;
   if (!hit) { t.none++; continue; }
-  const got = cards[hit.top[0].card], d = decide(cards, hit, 'first');
+  const got = cards[hit.top[0].card], d = decide(cards, hit, SETUPS[0]);
   const base = (n) => n.replace(/ [-(].*/, '');
   if (hit.top[0].card === c) t.exact++; else if (base(got.name) === base(cards[c].name)) t.sameName++; else { t.wrong++; }
   if (d.why) t.unsure++;
-  if (price(cards[c]) >= 5) { t.pricey++; if (d.bin !== 'Good stuff') { t.cheapMiss++; console.log('MISS', cards[c].name, cards[c].set, price(cards[c]), '->', got.name, got.set, d.bin, d.score.toFixed(2)); } }
+  if (price(cards[c]) >= 5) { t.pricey++; if (!['Good stuff', 'My collection'].includes(d.bin)) { t.cheapMiss++; console.log('MISS', cards[c].name, cards[c].set, price(cards[c]), '->', got.name, got.set, d.bin, d.score.toFixed(2)); } }
   if (hit.top[0].card === c) right.push(hit.top[0].score);
   // Pretend this card isn't in the list: how good does the best wrong card look?
   const other = hit.top.find((q) => base(cards[q.card].name) !== base(cards[c].name)); if (other) stranger.push(other.score);
