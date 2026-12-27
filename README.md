@@ -6,7 +6,7 @@ Lay a trading card under a phone camera and this page says what it is, what it s
 - **Good pile:** the good stuff again, split at $5, $10, $20, $50 and $100, plus future bets and "check me".
 - **By energy:** the eight energy types, plus other.
 
-Every bin can be renamed and given its own rule: card names, types, kind or price. Up to nine bins each.
+Bins are checked in order and the first match wins, so drag them to set which one gets first pick. Every bin can be renamed and given its own rule: card names, types, kind or price. Up to nine bins each.
 
 ## How it works
 

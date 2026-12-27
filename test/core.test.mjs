@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { DIM, SETUPS, decide, describe, findCard, search } from '../public/core.js';
+import { DIM, SETUPS, blocked, decide, describe, findCard, search } from '../public/core.js';
 const C = (name, prices, more = {}) => ({ name, set: 'Base Set', number: '1', rarity: 'Common', type: 'Fire', prices, ...more });
 const bin = (list, pass = 'first', score = 0.95) => decide(list, { top: list.map((_, card) => ({ card, score })) }, SETUPS[{ first: 0, good: 1, energy: 2 }[pass]]).bin;
 test('first pass', () => {
@@ -34,4 +34,20 @@ test('collection and energy setups', () => {
   assert.equal(bin([C('Charmander', { Normal: 0.2 })], 'energy'), 'Fire');
   assert.equal(bin([C('Metal Energy', { Normal: 0.2 }, { type: 'Basic Energy' })], 'energy'), 'Metal');
   assert.equal(bin([C('Potion', { Normal: 0.2 }, { type: 'Item' })], 'energy'), 'Other');
+});
+test('the first match wins, and a bin nothing can reach says so', () => {
+  const bins = [{ name: 'Fifty', min: 50 }, { name: 'Five', min: 5 }, { name: 'Pikachu', names: 'Pikachu' }, { name: 'Rest' }];
+  const put = (list) => decide([C('Pikachu', { Normal: 60 })], { top: [{ card: 0, score: 1 }] }, { bins: list }).bin;
+  assert.equal(put(bins), 'Fifty');
+  assert.equal(put([bins[2], bins[0], bins[1], bins[3]]), 'Pikachu');
+  assert.equal(blocked(bins, 1), '');
+  assert.match(blocked([bins[1], bins[0], bins[3]], 1), /Five is higher up/);
+  assert.match(blocked([{ name: 'New' }, bins[3]], 0), /Empty/);
+  for (const s of SETUPS) s.bins.forEach((b, i) => assert.ok(b.name === 'Future bets' || !blocked(s.bins, i), b.name));
+});
+test('a foil trainer goes to whichever bin is higher', () => {
+  const card = C('Shiny Potion', { Holofoil: 1 }, { type: 'Item' }), foil = { name: 'Foil', kind: 'Foil' }, trainer = { name: 'Trainer', kind: 'Trainer' };
+  const put = (...bins) => decide([card], { top: [{ card: 0, score: 1 }] }, { bins: [...bins, { name: 'Rest' }] }).bin;
+  assert.equal(put(foil, trainer), 'Foil');
+  assert.equal(put(trainer, foil), 'Trainer');
 });

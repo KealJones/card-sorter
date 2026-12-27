@@ -132,10 +132,10 @@ export const SETUPS = [
     { name: 'My collection', names: 'Rotom, Psyduck, Mimikyu, Morpeko, Pikachu, Maushold' },
     { name: 'Full art', kind: 'Full art', max: 5 }, { name: 'Foil', kind: 'Foil', max: 5 },
     { name: 'Energy', kind: 'Energy', max: 5 }, { name: 'Trainer', kind: 'Trainer', max: 5 },
-    { name: 'Garbage', max: 1 }, { name: '$1 to $5', min: 1, max: 5 }, { name: 'Good stuff' }] },
+    { name: '$1 to $5', min: 1, max: 5 }, { name: 'Garbage', max: 1 }, { name: 'Good stuff' }] },
   { name: 'Good pile', strict: true, bins: [
-    { name: 'Future bets' }, { name: 'Under $5', max: 5 }, { name: '$5 to $10', min: 5, max: 10 }, { name: '$10 to $20', min: 10, max: 20 },
-    { name: '$20 to $50', min: 20, max: 50 }, { name: '$50 to $100', min: 50, max: 100 }, { name: '$100 and up', min: 100 }, { name: 'Check me' }] },
+    { name: 'Future bets' }, { name: '$100 and up', min: 100 }, { name: '$50 to $100', min: 50, max: 100 }, { name: '$20 to $50', min: 20, max: 50 },
+    { name: '$10 to $20', min: 10, max: 20 }, { name: '$5 to $10', min: 5, max: 10 }, { name: 'Under $5', max: 5 }, { name: 'Check me' }] },
   { name: 'By energy', strict: false, bins: [
     ...['Grass', 'Fire', 'Water', 'Lightning', 'Psychic', 'Fighting', 'Darkness', 'Metal'].map((t) => ({ name: t, types: t })), { name: 'Other' }] },
 ];
@@ -145,23 +145,39 @@ export function fits(bin, c, value) {
   if (!names.length && !types.length && !bin.kind && !priced) return false;
   return (!names.length || names.some((n) => c.name.toLowerCase().includes(n)))
     && (!types.length || types.some((t) => c.type.toLowerCase().split(' ').includes(t) || c.name.toLowerCase().includes(`${t} energy`)))
-    && (!bin.kind || kind(c) === bin.kind)
+    && (!bin.kind || kinds(c).includes(bin.kind))
     && (!priced || (value != null && value >= (bin.min ?? 0) && value < (bin.max ?? Infinity)));
 }
 
-export function kind(c) {
-  const modern = /^(SV|ME)\d*:/.test(c.set);
-  if (/full art|alternate|secret/i.test(c.name) || /Illustration|Secret|Hyper|Rainbow|Shiny Ultra|Black White Rare/.test(c.rarity) || (modern && c.rarity === 'Ultra Rare')) return 'Full art';
-  if (/Energy/.test(c.type)) return 'Energy';
-  if (/Trainer|Supporter|Item|Stadium|Tool|Technical Machine/.test(c.type)) return 'Trainer';
-  if (!('Normal' in c.prices) && Object.keys(c.prices).some((p) => /Holofoil/.test(p))) return 'Foil';
-  return null;
+// Every kind a card counts as: a foil trainer is both, and the order of the bins decides.
+// "Foil" means it's only sold as a holo. A photo can't show whether a card that comes both ways is the shiny one.
+export function kinds(c) {
+  const modern = /^(SV|ME)\d*:/.test(c.set), printings = Object.keys(c.prices), out = [];
+  if (/full art|alternate|secret/i.test(c.name) || /Illustration|Secret|Hyper|Rainbow|Shiny Ultra|Black White Rare/.test(c.rarity) || (modern && c.rarity === 'Ultra Rare')) out.push('Full art');
+  if (/Energy/.test(c.type)) out.push('Energy');
+  else if (/Trainer|Supporter|Item|Stadium|Tool|Technical Machine/.test(c.type)) out.push('Trainer');
+  if (printings.length && printings.every((p) => /Holofoil/.test(p))) out.push('Foil');
+  return out;
 }
 
 // The plainest printing is the likely one: a photo can't tell a reverse holo or a first edition apart.
 export function price(c) {
   const p = c.prices;
   return p.Normal ?? p.Holofoil ?? p.Unlimited ?? p['Unlimited Holofoil'] ?? Object.values(p)[0] ?? null;
+}
+
+const isEmpty = (b) => !words(b.names).length && !words(b.types).length && !b.kind && b.min == null && b.max == null;
+// What's wrong with where bin i sits, if anything: nothing can reach it because of its rule or a bin above it.
+export function blocked(bins, i) {
+  const b = bins[i];
+  if (i === bins.length - 1) return '';
+  if (isEmpty(b)) return 'Empty for now. Tap to say what goes in it.';
+  if (b.min != null && b.max != null && b.min >= b.max) return 'Gets nothing: its lowest price is above its highest.';
+  const all = (mine, theirs, same) => !words(mine).length || (words(theirs).length > 0 && words(theirs).every((t) => words(mine).some((m) => same(t, m))));
+  const above = bins.slice(0, i).find((a) => !isEmpty(a) && all(a.names, b.names, (t, m) => t.includes(m)) && all(a.types, b.types, (t, m) => t === m)
+    && (!a.kind || a.kind === b.kind)
+    && ((a.min == null && a.max == null) || ((b.min != null || b.max != null) && (a.min ?? 0) <= (b.min ?? 0) && (a.max ?? Infinity) >= (b.max ?? Infinity))));
+  return above ? `Gets nothing: ${above.name} is higher up and takes all of these first. Drag this one above it.` : '';
 }
 
 // Doubt: if any version it could be belongs in the last bin, it goes there, so a maybe-valuable card is never lost.
