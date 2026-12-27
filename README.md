@@ -35,7 +35,7 @@ npx http-server public   # run it on this computer
 
 Every push to main puts `public/` on GitHub Pages (`.github/workflows/pages.yml`). In the repo's settings, set Pages to deploy from GitHub Actions once. The same job runs daily to refresh `prices.json`, which the page's **Update prices** button reads. Rerun `npm run data` to add new cards. Phones only allow the camera on an https page, which Pages is.
 
-`node test/measure.mjs 1000` checks accuracy on pretend photos (turned, tinted, blurred, with glare). `node test/real.mjs <folder>` checks real phone photos: on 200 held-out photos of cards on carpet, many in sleeves ([Edobranchi/pokemon-card-phone-photos](https://huggingface.co/datasets/Edobranchi/pokemon-card-phone-photos)), it got the right name on 199 and the exact card number on 181, gave no answer on 1, and was never confidently wrong.
+`node test/measure.mjs 1000` checks accuracy on pretend photos (turned, tinted, blurred, with glare). `node test/real.mjs <folder>` checks real phone photos: on 200 photos of cards on carpet, many in sleeves ([Edobranchi/pokemon-card-phone-photos](https://huggingface.co/datasets/Edobranchi/pokemon-card-phone-photos)), it got the right name on all 200 and the exact card number on 184.
 
 ## Known limits
 

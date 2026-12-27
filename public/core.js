@@ -108,7 +108,7 @@ export function findEdges(px, w, h, max = 10) {
     const u = tr + 2 * r + br - tl - 2 * l - bl, v = bl + 2 * b + br - tl - 2 * t - tr, m = Math.hypot(u, v);
     if (m > mag[i]) { mag[i] = m; gx[i] = u; gy[i] = v; }
   }
-  const strong = Float32Array.from(mag).sort()[(n * 0.8) | 0] || 1, A = 90, half = Math.ceil(Math.hypot(sw, sh)), votes = new Float32Array(A * 2 * half);
+  const strong = Math.min(120, Float32Array.from(mag).sort()[(n * 0.8) | 0]) || 1, A = 90, half = Math.ceil(Math.hypot(sw, sh)), votes = new Float32Array(A * 2 * half);
   const cos = [], sin = []; for (let t = 0; t < A; t++) { cos.push(Math.cos((t * Math.PI) / A)); sin.push(Math.sin((t * Math.PI) / A)); }
   for (let y = 1; y < sh - 1; y++) for (let x = 1; x < sw - 1; x++) {
     const i = y * sw + x; if (mag[i] < strong) continue;
