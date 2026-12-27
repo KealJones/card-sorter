@@ -14,7 +14,7 @@ Search for a Pokémon to add it to a bin, then tick which of its evolutions coun
 
 ## The cardboard machine
 
-`cutouts/` has a full-size PDF for each cardboard piece, plus one with everything. No glue: tabs go through slots and fold flat. Print at 100% and check the 1 inch line. Nobody has built one yet.
+`cutouts/` has a full-size PDF for each cardboard piece, plus one with everything. `measurements.md` has ruler measurements for drawing them by hand instead. No glue: tabs go through slots and fold flat. Print at 100% and check the 1 inch line. Nobody has built one yet.
 
 ## How it works
 
