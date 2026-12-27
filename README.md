@@ -23,7 +23,7 @@ No 3D printer, no soldering, no glue. It's cardboard, skewers and rubber bands, 
 |---|---|
 | **[Shopping list](docs/shopping-list.pdf)** (PDF) | Everything to buy or dig out of a drawer, with checkboxes |
 | **[Build guide](docs/assembly.pdf)** (PDF) | What to cut, then 18 steps with a picture for each |
-| **[Draw it yourself](cutouts/draw-it-yourself.pdf)** (PDF) | Every piece shrunk to fit a page, with the length of every edge. All you need is a ruler |
+| **[Draw it yourself](cutouts/draw-it-yourself.pdf)** (PDF) | Every piece shrunk to fit a page, with every hole, fold and slot measured from its nearest side. All you need is a ruler |
 | **[Ruler sizes](cutouts/measurements.md)** | The same numbers as plain text |
 | **[Full-size cutouts](cutouts/all-pieces.pdf)** (PDF) | For tracing. Print at 100% and tape the pages together. [One PDF per piece](cutouts) too |
 
