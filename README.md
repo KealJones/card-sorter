@@ -34,7 +34,7 @@ No 3D printer, no soldering, no glue. It's cardboard, skewers and rubber bands, 
 | Part | How many | Where | About |
 |---|---|---|---|
 | ESP32 board with a servo shield, already soldered | 1 | [Amazon](https://www.amazon.com/dp/B0H74SJNXP) | $13 |
-| SG90 servos, the 180 degree kind (not 360) | 2 | [Amazon 2-pack](https://www.amazon.com/dp/B0BHYNFZGJ) or [AliExpress](https://www.aliexpress.us/item/3256807825623296.html) | $7 to $10 |
+| SG90 servos, the 180 degree kind (not 360) | 2 | [Amazon 2-packs](https://www.amazon.com/s?k=DIYables+SG90+servo+180+degree+2+pieces) or [AliExpress](https://www.aliexpress.us/item/3256807825623296.html) | $7 to $10 |
 
 Prices are from December 2026. If you swap in a different board, make sure its servo pins can put out **5 V**. A lot of the tiny ESP32-C3 ones only do 3.3 V there, and the servos barely move on that.
 
