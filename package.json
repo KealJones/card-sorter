@@ -1,0 +1,10 @@
+{
+  "name": "card-sorter",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "data": "node fetch.mjs && node images.mjs && node build.mjs",
+    "test": "node --test"
+  },
+  "devDependencies": { "sharp": "^0.34.0" }
+}

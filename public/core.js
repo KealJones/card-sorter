@@ -1,0 +1,162 @@
+// Everything that decides which card this is and which bin it goes in.
+// The index builder, the tests and the page all import this one file.
+export const CARD_W = 200, CARD_H = 280;
+const LW = 16, LH = 22, CW = 8, CH = 11; // brightness grid, color grid
+export const DIM = LW * LH + 2 * CW * CH;
+
+// Average brightness and color of each grid cell, made independent of exposure and tint.
+export function describe(px, w = CARD_W, h = CARD_H) {
+  const x0 = w * 0.05, y0 = h * 0.04, iw = w - 2 * x0, ih = h - 2 * y0; // skip edge and rounded corners
+  const grid = (gw, gh, chans) => {
+    const sum = chans.map(() => new Float32Array(gw * gh)), n = new Float32Array(gw * gh);
+    for (let y = Math.ceil(y0); y < h - y0; y++) for (let x = Math.ceil(x0); x < w - x0; x++) {
+      const c = Math.min(gh - 1, ((y - y0) / ih * gh) | 0) * gw + Math.min(gw - 1, ((x - x0) / iw * gw) | 0);
+      const i = (y * w + x) * 4, r = px[i], g = px[i + 1], b = px[i + 2];
+      n[c]++;
+      for (let k = 0; k < chans.length; k++) sum[k][c] += chans[k](r, g, b);
+    }
+    return sum.map((s) => s.map((v, i) => v / n[i]));
+  };
+  const unit = (v, weight) => {
+    const mean = v.reduce((a, b) => a + b) / v.length;
+    const len = Math.sqrt(v.reduce((a, b) => a + (b - mean) ** 2, 0)) || 1;
+    return v.map((q) => ((q - mean) / len) * weight);
+  };
+  const [luma] = grid(LW, LH, [(r, g, b) => 0.3 * r + 0.59 * g + 0.11 * b]);
+  const [u, v] = grid(CW, CH, [(r, g, b) => r - g, (r, g, b) => b - (r + g) / 2]);
+  const out = new Int8Array(DIM), scale = (127 * Math.sqrt(DIM)) / 4;
+  let o = 0;
+  for (const part of [unit(luma, 0.8), unit(u, 0.424), unit(v, 0.424)])
+    for (const q of part) out[o++] = Math.max(-127, Math.min(127, Math.round(q * scale)));
+  return out;
+}
+
+// Best k cards for one description. score is 1 for a perfect match, about 0 for an unrelated card.
+export function search(index, d, k = 12) {
+  const top = [], unit = ((127 * Math.sqrt(DIM)) / 4) ** 2;
+  for (let c = 0, o = 0; o < index.length; c++) {
+    let s = 0;
+    for (let i = 0; i < DIM; i++) s += index[o++] * d[i];
+    if (top.length < k || s > top[top.length - 1].score) {
+      let at = top.length;
+      while (at && top[at - 1].score < s) at--;
+      top.splice(at, 0, { card: c, score: s });
+      if (top.length > k) top.pop();
+    }
+  }
+  for (const t of top) t.score /= unit;
+  return top;
+}
+
+// Finds one card on a plain, contrasting background. Returns 4 corners (long side down) or null.
+export function findCard(px, w, h) {
+  const step = Math.max(1, Math.round(w / 180)), sw = (w / step) | 0, sh = (h / step) | 0;
+  const at = (x, y) => (y * step * w + x * step) * 4;
+  const edge = [[], [], []];
+  for (let x = 0; x < sw; x++) for (const y of [0, 1, sh - 2, sh - 1]) for (let k = 0; k < 3; k++) edge[k].push(px[at(x, y) + k]);
+  for (let y = 0; y < sh; y++) for (const x of [0, 1, sw - 2, sw - 1]) for (let k = 0; k < 3; k++) edge[k].push(px[at(x, y) + k]);
+  const bg = edge.map((e) => e.sort((a, b) => a - b)[e.length >> 1]);
+  const mask = new Uint8Array(sw * sh);
+  for (let y = 0; y < sh; y++) for (let x = 0; x < sw; x++) {
+    const i = at(x, y);
+    mask[y * sw + x] = Math.abs(px[i] - bg[0]) + Math.abs(px[i + 1] - bg[1]) + Math.abs(px[i + 2] - bg[2]) > 75 ? 1 : 0;
+  }
+  let best = [];
+  for (let s = 0; s < mask.length; s++) if (mask[s] === 1) {
+    const blob = [s]; mask[s] = 2;
+    for (let i = 0; i < blob.length; i++) {
+      const p = blob[i], x = p % sw;
+      for (const q of [x && p - 1, x < sw - 1 && p + 1, p - sw, p + sw]) if (q !== false && mask[q] === 1) { mask[q] = 2; blob.push(q); }
+    }
+    if (blob.length > best.length) best = blob;
+  }
+  if (best.length < mask.length * 0.06) return null;
+  const pts = best.map((p) => [p % sw, (p / sw) | 0]).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const half = (list) => { const o = []; for (const p of list) {
+    while (o.length > 1 && (o.at(-1)[0] - o.at(-2)[0]) * (p[1] - o.at(-2)[1]) <= (o.at(-1)[1] - o.at(-2)[1]) * (p[0] - o.at(-2)[0])) o.pop();
+    o.push(p); } return o.slice(0, -1); };
+  const hull = [...half(pts), ...half(pts.toReversed())];
+  let box = null;
+  for (let i = 0; i < hull.length; i++) { // smallest rectangle around the hull
+    const [a, b] = [hull[i], hull[(i + 1) % hull.length]], t = Math.atan2(b[1] - a[1], b[0] - a[0]), c = Math.cos(t), s = Math.sin(t);
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    for (const [x, y] of hull) { const p = x * c + y * s, q = y * c - x * s; x0 = Math.min(x0, p); x1 = Math.max(x1, p); y0 = Math.min(y0, q); y1 = Math.max(y1, q); }
+    if (!box || (x1 - x0) * (y1 - y0) < box.area) box = { area: (x1 - x0) * (y1 - y0), c, s, x0, x1, y0, y1 };
+  }
+  const { c, s, x0, x1, y0, y1, area } = box, ratio = Math.max(x1 - x0, y1 - y0) / Math.min(x1 - x0, y1 - y0);
+  if (ratio < 1.22 || ratio > 1.6 || best.length < area * 0.8) return null; // not card shaped, or two cards
+  let q = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]].map(([p, r]) => [(p * c - r * s + 0.5) * step, (p * s + r * c + 0.5) * step]);
+  if (x1 - x0 > y1 - y0) q = [q[1], q[2], q[3], q[0]];
+  return q;
+}
+
+// Cuts the four-cornered card out of a photo and straightens it. grow > 0 takes in more of the surroundings.
+export function flatten(px, w, h, q, { grow = 0, flip = false } = {}) {
+  const mid = [0, 1].map((k) => (q[0][k] + q[1][k] + q[2][k] + q[3][k]) / 4);
+  let [a, b, c, d] = q.map((p) => p.map((v, k) => mid[k] + (v - mid[k]) * (1 + grow)));
+  if (flip) [a, b, c, d] = [c, d, a, b];
+  const out = new Uint8ClampedArray(CARD_W * CARD_H * 4);
+  for (let y = 0, o = 0; y < CARD_H; y++) for (let x = 0; x < CARD_W; x++, o += 4) {
+    const s = (x + 0.5) / CARD_W, t = (y + 0.5) / CARD_H;
+    const p = [0, 1].map((k) => (a[k] * (1 - s) + b[k] * s) * (1 - t) + (d[k] * (1 - s) + c[k] * s) * t);
+    const i = (Math.max(0, Math.min(h - 1, p[1] | 0)) * w + Math.max(0, Math.min(w - 1, p[0] | 0))) * 4;
+    out[o] = px[i]; out[o + 1] = px[i + 1]; out[o + 2] = px[i + 2]; out[o + 3] = 255;
+  }
+  return out;
+}
+
+// One photo in, ranked cards out. Returns null when no single card is in view.
+export function identify(index, px, w, h) {
+  const q = findCard(px, w, h);
+  if (!q) return null;
+  let best = null;
+  const attempt = (opts) => {
+    const top = search(index, describe(flatten(px, w, h, q, opts)));
+    if (!best || top[0].score > best.top[0].score) best = { top, quad: q, opts };
+  };
+  attempt({}); attempt({ flip: true });
+  const { flip } = best.opts;
+  for (const grow of [-0.03, 0.03]) attempt({ flip, grow });
+  return best;
+}
+
+const SURE = 0.78;     // below this the photo doesn't really look like the best card (see test/measure.mjs)
+const LOOKALIKE = 0.04; // cards this close to the best are treated as possibly the same art
+
+export const BINS = {
+  first: ['Under $1', '$1 to $5', 'Foil', 'Full art', 'Energy', 'Trainer', 'Good stuff'],
+  good: ['$5 to $10', '$10 to $20', '$20 to $50', '$50 to $100', '$100 and up', 'Under $5', 'Check me'],
+};
+
+export function kind(c) {
+  const modern = /^(SV|ME)\d*:/.test(c.set);
+  if (/full art|alternate|secret/i.test(c.name) || /Illustration|Secret|Hyper|Rainbow|Shiny Ultra|Black White Rare/.test(c.rarity) || (modern && c.rarity === 'Ultra Rare')) return 'Full art';
+  if (/Energy/.test(c.type)) return 'Energy';
+  if (/Trainer|Supporter|Item|Stadium|Tool|Technical Machine/.test(c.type)) return 'Trainer';
+  if (!('Normal' in c.prices) && Object.keys(c.prices).some((p) => /Holofoil/.test(p))) return 'Foil';
+  return null;
+}
+
+// The plainest printing is the likely one: a photo can't tell a reverse holo or a first edition apart.
+export function price(c) {
+  const p = c.prices;
+  return p.Normal ?? p.Holofoil ?? p.Unlimited ?? p['Unlimited Holofoil'] ?? Object.values(p)[0] ?? null;
+}
+
+// Rule for doubt: a card that might be worth $5 or more is never dropped in a cheap bin.
+export function decide(cards, result, pass) {
+  const [top] = result.top, card = cards[top.card];
+  const known = top.score >= SURE;
+  const maybe = result.top.filter((t) => t.score >= top.score - LOOKALIKE).map((t) => cards[t.card]);
+  const all = maybe.flatMap((c) => { const p = Object.values(c.prices).filter((v) => v != null); return p.length ? p : [null]; });
+  const value = price(card), low = Math.min(...all.map((v) => v ?? 0)), high = Math.max(...all.map((v) => v ?? Infinity));
+  const tier = (v) => BINS.good[v < 5 ? 5 : v < 10 ? 0 : v < 20 ? 1 : v < 50 ? 2 : v < 100 ? 3 : 4];
+  let bin, why = '';
+  if (!known) { bin = pass === 'first' ? 'Good stuff' : 'Check me'; why = "Can't tell which card this is"; }
+  else if (pass === 'first') {
+    bin = high >= 5 ? 'Good stuff' : kind(card) ?? (value < 1 ? 'Under $1' : '$1 to $5');
+    if (high >= 5 && !(value >= 5)) why = high === Infinity ? 'No price for it' : `Another version is worth up to $${high.toFixed(2)}`;
+  } else if (tier(low) !== tier(high)) { bin = 'Check me'; why = high === Infinity ? 'No price for it' : `Could be $${low.toFixed(2)} to $${high.toFixed(2)}`; }
+  else bin = tier(value);
+  return { bin, why, card: known ? card : null, value: known ? value : null, score: top.score, maybe };
+}
