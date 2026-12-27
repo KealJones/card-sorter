@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { DIM, SETUPS, blocked, decide, describe, findCard, search } from '../public/core.js';
+import { DIM, SETUPS, blocked, decide, describe, expand, fits, findCard, search } from '../public/core.js';
 const C = (name, prices, more = {}) => ({ name, set: 'Base Set', number: '1', rarity: 'Common', type: 'Fire', prices, ...more });
 const bin = (list, pass = 'first', score = 0.95) => decide(list, { top: list.map((_, card) => ({ card, score })) }, SETUPS[{ first: 0, good: 1, energy: 2 }[pass]]).bin;
 test('first pass', () => {
@@ -56,4 +56,20 @@ test('a card that also comes with a Poke Ball pattern goes to the bin looking fo
   const put = (card) => decide(list, { top: [{ card, score: 1 }] }, SETUPS[0]);
   assert.equal(put(0).bin, 'My collection'); assert.match(put(0).why, /Poke Ball Pattern/);
   assert.equal(put(2).bin, 'Garbage');
+});
+test('plus and minus follow evolutions', () => {
+  assert.deepEqual(expand('Pikachu'), ['pikachu']);
+  assert.deepEqual(expand('Pikachu+'), ['pikachu', 'raichu']);
+  assert.deepEqual(expand('Pikachu-'), ['pichu', 'pikachu']);
+  assert.deepEqual(expand('Charmeleon +-'), ['charmander', 'charmeleon', 'charizard']);
+  assert.deepEqual(expand('Wartortle±'), ['squirtle', 'wartortle', 'blastoise']);
+  assert.ok(['Squirtle', 'Blastoise VMAX', 'Mega Blastoise ex', 'Blastoise V'].every((n) => fits({ names: 'Wartortle+-' }, C(n, {}), 1)));
+  assert.equal(expand('Eevee+').length, 9);
+  assert.deepEqual(expand('Tandemaus+, Rotom'), ['tandemaus', 'maushold', 'rotom']);
+  assert.deepEqual(expand('Porygon-Z, Ho-Oh, Nobody+'), ['porygon-z', 'ho-oh', 'nobody']);
+});
+test('names match whole words', () => {
+  const has = (names, card) => fits({ names }, C(card, {}), 1);
+  assert.ok(has('Mew', 'Mew ex')); assert.ok(!has('Mew', 'Mewtwo'));
+  assert.ok(has('Pikachu+', "Lt. Surge's Raichu")); assert.ok(has('(Poke Ball)', 'Eevee (Poke Ball)'));
 });

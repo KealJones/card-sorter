@@ -1,5 +1,7 @@
 // Everything that decides which card this is and which bin it goes in.
 // The index builder, the tests and the page all import this one file.
+import from from './evolutions.js';
+
 export const CARD_W = 200, CARD_H = 280;
 const LW = 16, LH = 22, CW = 8, CH = 11; // brightness grid, color grid
 export const DIM = LW * LH + 2 * CW * CH;
@@ -140,10 +142,32 @@ export const SETUPS = [
     ...['Grass', 'Fire', 'Water', 'Lightning', 'Psychic', 'Fighting', 'Darkness', 'Metal'].map((t) => ({ name: t, types: t })), { name: 'Other' }] },
 ];
 const words = (s) => (s ?? '').split(',').map((w) => w.trim().toLowerCase()).filter(Boolean);
+// "Pikachu+" is Pikachu and what it evolves into, "Pikachu-" is it and what it evolves from, "Pikachu+-" is the whole line.
+const known = new Map();
+export function expand(names) {
+  names ??= '';
+  if (!known.has(names)) known.set(names, [...new Set(words(names).flatMap((w) => {
+    const [, name, sign] = /^(.*?)\s*([+-]*)$/.exec(w.replace('±', '+-')), out = [name];
+    if (sign.includes('-')) for (let n = from[name]; n; n = from[n]) out.unshift(n);
+    if (sign.includes('+')) for (const line = [name]; line.length;) {
+      const n = line.shift(); if (n !== name) out.push(n);
+      line.push(...Object.keys(from).filter((k) => from[k] === n));
+    }
+    return out;
+  }))]);
+  return known.get(names);
+}
+const letter = (ch) => /\p{L}/u.test(ch ?? '');
+// Whole words only, so Mew doesn't catch Mewtwo.
+function hasName(text, name) {
+  for (let i = text.indexOf(name); i >= 0; i = text.indexOf(name, i + 1))
+    if (!(letter(name[0]) && letter(text[i - 1])) && !(letter(name.at(-1)) && letter(text[i + name.length]))) return true;
+  return false;
+}
 export function fits(bin, c, value) {
-  const names = words(bin.names), types = words(bin.types), priced = bin.min != null || bin.max != null;
+  const names = expand(bin.names), types = words(bin.types), priced = bin.min != null || bin.max != null;
   if (!names.length && !types.length && !bin.kind && !priced) return false;
-  return (!names.length || names.some((n) => c.name.toLowerCase().includes(n)))
+  return (!names.length || names.some((n) => hasName(c.name.toLowerCase(), n)))
     && (!types.length || types.some((t) => c.type.toLowerCase().split(' ').includes(t) || c.name.toLowerCase().includes(`${t} energy`)))
     && (!bin.kind || kinds(c).includes(bin.kind))
     && (!priced || (value != null && value >= (bin.min ?? 0) && value < (bin.max ?? Infinity)));
@@ -173,8 +197,8 @@ export function blocked(bins, i) {
   if (i === bins.length - 1) return '';
   if (isEmpty(b)) return 'Empty for now. Tap to say what goes in it.';
   if (b.min != null && b.max != null && b.min >= b.max) return 'Gets nothing: its lowest price is above its highest.';
-  const all = (mine, theirs, same) => !words(mine).length || (words(theirs).length > 0 && words(theirs).every((t) => words(mine).some((m) => same(t, m))));
-  const above = bins.slice(0, i).find((a) => !isEmpty(a) && all(a.names, b.names, (t, m) => t.includes(m)) && all(a.types, b.types, (t, m) => t === m)
+  const all = (mine, theirs, same) => !mine.length || (theirs.length > 0 && theirs.every((t) => mine.some((m) => same(t, m))));
+  const above = bins.slice(0, i).find((a) => !isEmpty(a) && all(expand(a.names), expand(b.names), hasName) && all(words(a.types), words(b.types), (t, m) => t === m)
     && (!a.kind || a.kind === b.kind)
     && ((a.min == null && a.max == null) || ((b.min != null || b.max != null) && (a.min ?? 0) <= (b.min ?? 0) && (a.max ?? Infinity) >= (b.max ?? Infinity))));
   return above ? `Gets nothing: ${above.name} is higher up and takes all of these first. Drag this one above it.` : '';

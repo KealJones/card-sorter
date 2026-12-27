@@ -8,6 +8,10 @@ Lay a trading card under a phone camera and this page says what it is, what it s
 
 Bins are checked in order and the first match wins, so drag them to set which one gets first pick. Every bin can be renamed and given its own rule: card names, types, kind or price. Up to nine bins each.
 
+Every card scanned in the first pass also goes in a digital collection, with the date and price at each scan, plus what it's worth now. It lives in the browser, and saves to and loads from a JSON file.
+
+In a bin's names, `Pikachu+` adds what it evolves into, `Pikachu-` adds what it evolves from, and `Pikachu+-` is the whole family.
+
 ## How it works
 
 `public/core.js` finds the card in the picture, straightens it, boils it down to 528 numbers and compares those with every card in the list. It all runs on the phone, so there's no daily limit.

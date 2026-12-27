@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Card sorter</title>
-<meta name="claude:search" content="A phone camera page that recognizes trading cards, looks up their market price and says which pile each one goes in. Shows the live camera, the pile name in large type, the card and price, and a running count and total. Every bin can be renamed and given its own rule by card name, type, kind or price. Works like a price scanner for sorting bulk cards.">
+<meta name="claude:search" content="A phone camera page that recognizes trading cards, looks up their market price and says which pile each one goes in. Shows the live camera, the pile name in large type, the card and price, and a running count and total, and a digital collection of every card scanned that can be saved as a file. Every bin can be renamed and given its own rule by card name, type, kind or price. Works like a price scanner for sorting bulk cards.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 :root{color-scheme:dark;--bg:#17181c;--ink:#f6f3ea;--dim:#a9a69d;--line:#33353c;--pile:#ffc83d}
@@ -37,6 +37,18 @@ button:focus-visible{outline:3px solid var(--pile);outline-offset:2px}
 <p id="sum">0 cards</p><ul id="piles"></ul>
 <div class="row"><button id="undo">Undo last</button><button id="copy">Copy list</button><button id="clear">Start over</button></div>
 <ul id="log"></ul>
+<style>
+#mine{margin-top:20px;border-top:1px solid var(--line)}#mine>summary{padding:14px 0;font-weight:700;min-height:44px}
+#mine .tick{display:flex;gap:12px;align-items:center;min-height:44px}#mine .tick input{width:24px;height:24px;flex:none;accent-color:var(--pile)}
+#total{font-size:20px;font-weight:700;margin:8px 0}#find{font:inherit;font-size:16px;min-height:44px;width:100%;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:#0f1013;color:var(--ink)}
+#own{list-style:none;margin:8px 0;padding:0}#own li{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}#own li>span{flex:1}
+#own small{display:block;color:var(--dim)}#own button{width:44px;padding:0;flex:none}#own b{min-width:24px;text-align:center}
+</style>
+<details id="mine" open><summary>My cards</summary>
+<label class="tick"><input type="checkbox" id="collect"><span id="collectText"></span></label>
+<p id="total"></p><input id="find" type="search" placeholder="Search your cards" aria-label="Search your cards"><ul id="own"></ul><p id="more"></p>
+<div class="row"><button id="out-file">Save as a file</button><button id="in-file">Load a file</button></div><input id="load" type="file" accept=".json,application/json" hidden>
+<p id="note" role="status">This list lives only in this browser, which can clear it. Save a file now and then.</p></details>
 <div id="fresh" hidden><p id="when"></p><div class="row"><button id="update">Update prices</button></div></div>
 <style>
 #edit{margin-top:20px;border-top:1px solid var(--line)}#edit>summary{padding:14px 0;font-weight:700;min-height:44px}
@@ -57,16 +69,19 @@ button:focus-visible{outline:3px solid var(--pile);outline-offset:2px}
 <ol id="bins"></ol><div class="row"><button id="add">Add a bin</button><button id="reset">Put these back to normal</button></div></details>
 </main>
 <script type="module">
-import { MAX_BINS, SETUPS, blocked, decide, findCard, identify, price } from './core.js';
+import { MAX_BINS, SETUPS, blocked, decide, expand, findCard, identify, price } from './core.js';
+import { add, fromFile, remove, toFile } from './collection.js';
 const $ = (id) => document.getElementById(id), money = (v) => (v == null ? 'no price' : `$${v.toFixed(2)}`);
 const W = 720, H = 960, shot = new OffscreenCanvas(W, H).getContext('2d', { willReadFrequently: true });
 const small = new OffscreenCanvas(36, 48).getContext('2d', { willReadFrequently: true });
 const COLORS = ['#ffc83d', '#f58fb5', '#6fd3f2', '#8fd46a', '#ff9a4d', '#a9b0ba', '#e8d9a8', '#ffffff', '#c9a6f5'];
-let cards, index, setups = structuredClone(SETUPS), now = 0, log = [];
+let cards, index, byId = new Map(), own = {}, setups = structuredClone(SETUPS), now = 0, log = [];
+try { own = JSON.parse(localStorage.own ?? '{}'); } catch { /* storage off */ }
 try { log = JSON.parse(localStorage.log ?? '[]'); setups = JSON.parse(localStorage.setups ?? 'null') ?? setups; now = Math.min(setups.length - 1, +localStorage.now || 0); } catch { /* storage off */ }
 const setup = () => setups[now];
+const collecting = () => setup().collect ?? now === 0; // later passes scan the same cards again
 
-function save() { try { localStorage.log = JSON.stringify(log); localStorage.setups = JSON.stringify(setups); localStorage.now = now; } catch { /* storage off */ } }
+function save() { try { localStorage.own = JSON.stringify(own); localStorage.log = JSON.stringify(log); localStorage.setups = JSON.stringify(setups); localStorage.now = now; } catch { $('note').textContent = "This browser isn't keeping your list. Save a file before you close the page."; } }
 function item(left, note, right) {
   const li = document.createElement('li'), a = document.createElement('span'), b = document.createElement('span');
   a.textContent = left; b.textContent = right;
@@ -76,12 +91,47 @@ function item(left, note, right) {
 function draw() {
   $('setups').replaceChildren(...setups.map((s, i) => {
     const b = document.createElement('button'); b.textContent = s.name; b.setAttribute('aria-pressed', i === now);
-    b.onclick = () => { now = i; open = -1; save(); draw(); drawBins(); }; return b;
+    b.onclick = () => { now = i; open = -1; save(); draw(); drawBins(); drawOwn(); }; return b;
   }));
   $('sum').textContent = `${log.length} card${log.length === 1 ? '' : 's'}, about $${log.reduce((a, r) => a + (r.value ?? 0), 0).toFixed(2)}`;
   $('piles').replaceChildren(...[...Map.groupBy(log, (r) => r.bin)].map(([b, r]) => item(b, '', r.length)));
   $('log').replaceChildren(...log.slice(-30).reverse().map((r) => item(r.name, `${r.set} · ${r.bin}`, money(r.value))));
 }
+function drawOwn() {
+  $('collect').checked = collecting(); $('collectText').textContent = `Add cards scanned in ${setup().name} to my collection`;
+  const all = Object.entries(own).map(([id, c]) => ({ id, ...c, n: c.scans.length, card: byId.get(+id) })), worth = (o) => (o.card && price(o.card)) ?? 0;
+  $('total').textContent = `${all.reduce((a, o) => a + o.n, 0)} cards, ${all.length} different, about $${all.reduce((a, o) => a + o.n * worth(o), 0).toFixed(2)}`;
+  const want = $('find').value.trim().toLowerCase(), hits = all.filter((o) => `${o.card?.name} ${o.card?.set} ${o.card?.number}`.toLowerCase().includes(want)).sort((a, b) => worth(b) - worth(a));
+  $('own').replaceChildren(...hits.slice(0, 50).map((o) => {
+    const li = document.createElement('li'), t = document.createElement('span'), s = document.createElement('small'), n = document.createElement('b'), name = o.card?.name ?? `Card ${o.id}`;
+    s.textContent = [o.card?.set, o.card?.number, o.card && money(price(o.card)), o.card && o.scans.at(-1).price !== price(o.card) && `${money(o.scans.at(-1).price)} when scanned`, o.unsure && `${o.unsure} to check`].filter(Boolean).join(' · ');
+    t.append(name, s); n.textContent = o.n;
+    const step = (sign, by) => { const b = document.createElement('button'); b.textContent = sign; b.setAttribute('aria-label', `${by > 0 ? 'Add' : 'Remove'} one ${name}`); b.onclick = () => { if (by > 0) add(own, o.id, o.card ? price(o.card) : null); else remove(own, o.id); save(); drawOwn(); }; return b; };
+    li.append(t, step('−', -1), n, step('+', 1)); return li;
+  }));
+  $('more').textContent = hits.length > 50 ? `Showing the 50 most valuable of ${hits.length}. Search to find the rest.` : '';
+}
+$('find').oninput = drawOwn;
+$('collect').onchange = () => { setup().collect = $('collect').checked; save(); drawOwn(); };
+$('out-file').onclick = async () => {
+  const filename = 'my-cards.json', data = JSON.stringify(toFile(own, byId, price), null, 1);
+  try {
+    const d = await window.claude?.use('downloads');
+    if (d) await d.save({ filename, data });
+    else { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], { type: 'application/json' })); a.download = filename; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }
+  } catch { $('note').textContent = "The file wasn't saved. Tap again to retry."; }
+};
+$('in-file').onclick = () => $('load').click();
+$('load').onchange = async (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    const next = fromFile(await f.text()), old = own; own = next; save(); drawOwn();
+    $('note').textContent = 'Loaded. It replaced the list that was here. ';
+    const b = document.createElement('button'); b.textContent = 'Undo'; b.onclick = () => { own = old; save(); drawOwn(); $('note').textContent = 'Your earlier list is back.'; }; $('note').append(b);
+  } catch (err) { $('note').textContent = err.message; }
+  e.target.value = '';
+};
+function unlog() { const r = log.pop(); if (r?.added) remove(own, r.added, r.unsure); }
 function show(d) {
   $('bin').textContent = d.bin;
   $('out').style.setProperty('--pile', COLORS[setup().bins.findIndex((b) => b.name === d.bin)]);
@@ -91,14 +141,16 @@ function show(d) {
     const b = document.createElement('button');
     b.textContent = `${c.name}, ${c.set} ${c.number}, ${money(price(c))}`;
     b.onclick = () => { // the person says which card it is: only its own printings are in doubt now
-      log.pop(); record(decide(cards, { top: [{ card: cards.indexOf(c), score: 1 }] }, setup()));
+      unlog(); record({ ...decide(cards, { top: [{ card: cards.indexOf(c), score: 1 }] }, setup()), picked: true });
     };
     return b;
   }));
 }
 function record(d) {
-  log.push({ name: d.card?.name ?? 'Unknown card', set: d.card?.set ?? '', number: d.card?.number ?? '', value: d.value, bin: d.bin });
-  save(); draw(); show(d);
+  const r = { name: d.card?.name ?? 'Unknown card', set: d.card?.set ?? '', number: d.card?.number ?? '', value: d.value, bin: d.bin };
+  if (d.card && collecting()) { r.added = d.card.id; r.unsure = !!d.why && !d.picked; add(own, r.added, d.value, r.unsure); }
+  log.push(r);
+  save(); draw(); drawOwn(); show(d);
 }
 function read(source, sw, sh) { // center 3:4 crop, the same area the person sees
   const s = Math.min(sw / W, sh / H), cw = W * s, ch = H * s;
@@ -199,6 +251,10 @@ function drawBins() {
         });
       };
       l.append(e); f.append(l);
+      if (key === 'names') {
+        const hint = make('span'), tell = () => { hint.textContent = /[+±-]\s*(,|$)/.test(bin.names ?? '') ? `Takes: ${expand(bin.names).join(', ')}` : 'Wartortle+ adds Blastoise. Wartortle- adds Squirtle. Wartortle+- adds both. V, VMAX, ex and Mega cards always count.'; };
+        tell(); e.addEventListener('change', tell); l.append(hint);
+      }
     };
     field('Name', 'name', true);
     if (last) return li;
@@ -211,7 +267,7 @@ function drawBins() {
 }
 $('add').onclick = () => { const { bins } = setup(); let n = bins.length; while (bins.some((b) => b.name === `Bin ${n}`)) n++; bins.unshift({ name: `Bin ${n}` }); open = 0; save(); drawBins(); };
 $('reset').onclick = () => { setups[now] = structuredClone(SETUPS[now]); open = -1; save(); drawBins(); };
-$('undo').onclick = () => { log.pop(); save(); draw(); };
+$('undo').onclick = () => { unlog(); save(); draw(); drawOwn(); };
 let armed = 0;
 $('clear').onclick = () => {
   if (Date.now() - armed < 4000) { log = []; armed = 0; save(); draw(); $('clear').textContent = 'Start over'; return; }
@@ -227,6 +283,7 @@ $('copy').onclick = async () => {
 const KEEP = './saved-prices';
 function usePrices({ date, prices }) {
   for (const c of cards) if (prices[c.id]) c.prices = prices[c.id];
+  drawOwn();
   $('when').textContent = `Prices from ${new Date(date).toLocaleDateString()}.`;
 }
 async function savedPrices() {
@@ -257,7 +314,7 @@ try {
   const get = async (f) => { const r = await fetch(f); if (!r.ok) throw new Error(`${f}: ${r.status}`); return r; };
   const list = get('./cards.json').then((r) => r.json()), r = await get('./index.bin'), parts = []; let got = 0;
   for (const rd = r.body.getReader(); ; ) { const { done: end, value } = await rd.read(); if (end) break; parts.push(value); got += value.length; $('msg').textContent = `Loading the card list, ${(got / 1e6).toFixed(0)} of about 15 MB`; }
-  index = new Int8Array(await new Blob(parts).arrayBuffer()); cards = await list;
+  index = new Int8Array(await new Blob(parts).arrayBuffer()); cards = await list; byId = new Map(cards.map((c) => [c.id, c])); drawOwn();
   await savedPrices();
   $('msg').textContent = `${cards.length.toLocaleString()} cards loaded.`; $('go').hidden = $('pic').hidden = false;
 } catch (e) { $('msg').textContent = `The card list didn't load (${e.message}). Reload to try again.`; }
