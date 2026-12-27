@@ -23,8 +23,9 @@ No 3D printer, no soldering, no glue. It's cardboard, skewers and rubber bands, 
 |---|---|
 | **[Shopping list](docs/shopping-list.pdf)** (PDF) | Everything to buy or dig out of a drawer, with checkboxes |
 | **[Build guide](docs/assembly.pdf)** (PDF) | What to cut, then 18 steps with a picture for each |
-| **[Ruler sizes](cutouts/measurements.md)** | Every fold, slot and hole, for drawing the pieces by hand |
-| **[Full-size cutouts](cutouts/all-pieces.pdf)** (PDF) | Print at 100% and trace. [One PDF per piece](cutouts) too |
+| **[Draw it yourself](cutouts/draw-it-yourself.pdf)** (PDF) | Every piece shrunk to fit a page, with the length of every edge. All you need is a ruler |
+| **[Ruler sizes](cutouts/measurements.md)** | The same numbers as plain text |
+| **[Full-size cutouts](cutouts/all-pieces.pdf)** (PDF) | For tracing. Print at 100% and tape the pages together. [One PDF per piece](cutouts) too |
 
 **Try this before you cut anything:** put a rubber band around a milk jug cap and roll it across a stack of about 20 junk cards. If it slides off one card at a time, you're good. If it grabs a clump, that's the part that needs fixing first.
 
@@ -66,7 +67,7 @@ All 18 pieces fit on the four sides of that one box.
 | Phone rail | 1 | 8¼ × 18½ |
 | Feed arm | 1 | 3½ × 6 |
 
-Those are the outside sizes. The [ruler sizes](cutouts/measurements.md) have the folds and holes.
+Those are the outside sizes. [Draw it yourself](cutouts/draw-it-yourself.pdf) shows the folds and holes.
 
 ![Where every piece goes on the four sides of one moving box](docs/one-box.svg)
 
