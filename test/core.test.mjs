@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { DIM, SETUPS, blocked, decide, describe, expand, family, fits, findCard, properName, search, suggest, watcher } from '../public/core.js';
+import { DIM, SETUPS, blocked, decide, describe, expand, family, fits, findCard, properName, search, setsLike, suggest, watcher } from '../public/core.js';
 const C = (name, prices, more = {}) => ({ name, set: 'Base Set', number: '1', rarity: 'Common', type: 'Fire', prices, ...more });
 const bin = (list, pass = 'first', score = 0.95) => decide(list, { top: list.map((_, card) => ({ card, score })) }, SETUPS[{ first: 0, good: 1, energy: 2 }[pass]]).bin;
 test('first pass', () => {
@@ -90,4 +90,16 @@ test('the live camera counts a card once, however shaky, and again after it leav
   assert.deepEqual(run([eevee, eevee, oddish, oddish, oddish]), [0, 1]);                       // swapped without a gap
   assert.deepEqual(run([eevee, eevee, ...times(4, null), eevee, eevee]), [0, 0]);              // a second copy
   assert.deepEqual(run([...times(20, blur), ...times(4, null), eevee, eevee]), [1, 0]);        // unreadable: counted once, then moves on
+});
+test('a bin can ask for whole sets', () => {
+  const list = [C('Ponyta', { Normal: 0.2 }), C('Ponyta', { Normal: 9 }, { set: 'Base Set 2' }), C('Scyther', { Normal: 0.2 }, { set: 'Jungle' })];
+  const put = (bins, ...cards) => decide(list, { top: [...cards.map((card) => ({ card, score: 1 })), { card: cards.includes(2) ? 0 : 2, score: 0.3 }] }, { bins: [...bins, { name: 'Rest' }] });
+  const base = { name: 'Base', sets: ['Base Set'] }, two = { name: 'Two', sets: ['Base Set 2'] }, cheap = { name: 'Cheap', max: 1 };
+  assert.equal(put([base, cheap], 0).bin, 'Base'); assert.equal(put([base, cheap], 2).bin, 'Cheap');
+  assert.equal(put([{ ...base, max: 0.1 }, cheap], 0).bin, 'Cheap');
+  // The same picture in two sets: the likely one wins, and it says to check.
+  assert.equal(put([two, base], 0, 1).bin, 'Base'); assert.match(put([two, base], 0, 1).why, /Base Set 2/);
+  assert.equal(put([two, cheap], 0, 1).bin, 'Two');
+  assert.match(blocked([base, { name: 'Again', sets: ['Base Set'] }, { name: 'Rest' }], 1), /Base is higher up/); assert.equal(blocked([base, two, { name: 'Rest' }], 1), '');
+  assert.deepEqual(setsLike(list, 'base'), ['Base Set', 'Base Set 2']); assert.deepEqual(setsLike(list, ' '), []);
 });

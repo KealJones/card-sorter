@@ -265,6 +265,8 @@ export function suggest(typed, max = 6) {
   const hits = [...proper.keys(), 'poke ball pattern', 'master ball pattern', 'energy symbol pattern'].filter((n) => n.includes(t));
   return hits.sort((a, b) => !a.startsWith(t) - !b.startsWith(t) || a.length - b.length).slice(0, max);
 }
+// Set names with what was typed somewhere in them, in the card list's order: newest first.
+export const setsLike = (cards, typed) => { const t = plain(typed); return t ? [...new Set(cards.map((c) => c.set))].filter((s) => plain(s).includes(t)) : []; };
 const letter = (ch) => /\p{L}/u.test(ch ?? '');
 // Whole words only, so Mew doesn't catch Mewtwo.
 function hasName(text, name) {
@@ -274,8 +276,8 @@ function hasName(text, name) {
 }
 export function fits(bin, c, value) {
   const names = expand(bin.names), types = words(bin.types), priced = bin.min != null || bin.max != null;
-  if (!names.length && !types.length && !bin.kind && !priced) return false;
-  return (!names.length || names.some((n) => hasName(plain(c.name), n)))
+  if (!names.length && !types.length && !bin.kind && !bin.sets?.length && !priced) return false;
+  return (!bin.sets?.length || bin.sets.includes(c.set)) && (!names.length || names.some((n) => hasName(plain(c.name), n)))
     && (!types.length || types.some((t) => c.type.toLowerCase().split(' ').includes(t) || c.name.toLowerCase().includes(`${t} energy`)))
     && (!bin.kind || kinds(c).includes(bin.kind))
     && (!priced || (value != null && value >= (bin.min ?? 0) && value < (bin.max ?? Infinity)));
@@ -298,7 +300,7 @@ export function price(c) {
   return p.Normal ?? p.Holofoil ?? p.Unlimited ?? p['Unlimited Holofoil'] ?? Object.values(p)[0] ?? null;
 }
 
-const isEmpty = (b) => !words(b.names).length && !words(b.types).length && !b.kind && b.min == null && b.max == null;
+const isEmpty = (b) => !words(b.names).length && !words(b.types).length && !b.kind && !b.sets?.length && b.min == null && b.max == null;
 // What's wrong with where bin i sits, if anything: nothing can reach it because of its rule or a bin above it.
 export function blocked(bins, i) {
   const b = bins[i];
@@ -307,7 +309,7 @@ export function blocked(bins, i) {
   if (b.min != null && b.max != null && b.min >= b.max) return 'Gets nothing: its lowest price is above its highest.';
   const all = (mine, theirs, same) => !mine.length || (theirs.length > 0 && theirs.every((t) => mine.some((m) => same(t, m))));
   const above = bins.slice(0, i).find((a) => !isEmpty(a) && all(expand(a.names), expand(b.names), hasName) && all(words(a.types), words(b.types), (t, m) => t === m)
-    && (!a.kind || a.kind === b.kind)
+    && (!a.kind || a.kind === b.kind) && all(a.sets ?? [], b.sets ?? [], (t, m) => t === m)
     && ((a.min == null && a.max == null) || ((b.min != null || b.max != null) && (a.min ?? 0) <= (b.min ?? 0) && (a.max ?? Infinity) >= (b.max ?? Infinity))));
   return above ? `Gets nothing: ${above.name} is higher up and takes all of these first. Drag this one above it.` : '';
 }
@@ -320,8 +322,11 @@ export function decide(cards, result, { bins, strict }) {
   if (card.number) maybe.push(...cards.filter((c) => c.number === card.number && c.set === card.set && !maybe.includes(c)));
   if (!sure(cards, result.top)) return { bin: last, why: "Can't tell which card this is", card: null, value: null, score: top.score, maybe };
   // A bin that asks for cards by name also gets a card that might be one of them, for a person to look at.
-  const hunted = bins.slice(0, -1).find((b) => fits(b, card, price(card)) || (words(b.names).length && maybe.some((c) => fits(b, c, price(c)))));
+  // Same for sets, unless the likely set has a bin of its own.
+  const home = bins.slice(0, -1).find((b) => fits(b, card, price(card)));
+  const hunted = bins.slice(0, -1).find((b) => b === home || ((words(b.names).length || (b.sets?.length && !home?.sets?.length)) && maybe.some((c) => fits(b, c, price(c)))));
   if (hunted && !fits(hunted, card, price(card))) return { bin: hunted.name, why: `Might be ${maybe.find((c) => fits(hunted, c, price(c))).name}. Check it.`, card, value: price(card), score: top.score, maybe };
+  if (hunted?.sets?.length) { const other = maybe.find((c) => c.set !== card.set); return { bin: hunted.name, why: other ? `Might be from ${other.set}. Check it.` : '', card, value: price(card), score: top.score, maybe }; }
   const place = (c, v) => (bins.slice(0, -1).find((b) => fits(b, c, v)) ?? bins.at(-1)).name;
   const value = price(card), likely = place(card, value);
   const could = new Set(maybe.flatMap((c) => { const p = Object.values(c.prices).filter((v) => v != null); return (p.length ? p : [null]).map((v) => place(c, v)); }));

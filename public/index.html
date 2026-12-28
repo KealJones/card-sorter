@@ -86,7 +86,7 @@ button:focus-visible{outline:3px solid var(--pile);outline-offset:2px}
 <div class="row"><button id="rforget">Disconnect</button></div></div></details>
 </main>
 <script type="module">
-import { MAX_BINS, SETUPS, blocked, decide, evolvesFrom, expand, family, identify, plain, price, properName, suggest, sure, watcher } from './core.js';
+import { MAX_BINS, SETUPS, blocked, decide, evolvesFrom, expand, family, identify, plain, price, properName, setsLike, suggest, sure, watcher } from './core.js';
 import { add, fromFile, remove, toFile } from './collection.js';
 import { get, set } from './store.js';
 import { FRESH, SPOTS, angle, boxes, runner } from './robot.js';
@@ -266,7 +266,7 @@ $('file').onchange = async (e) => {
 const usd = (v) => `$${Number.isInteger(v) ? v : v.toFixed(2)}`;
 function rule(b) {
   const p = b.min != null && b.max != null ? `${usd(b.min)} up to ${usd(b.max)}` : b.min != null ? `${usd(b.min)} and up` : b.max != null ? `under ${usd(b.max)}` : '';
-  return [expand(b.names).map(properName).join(', '), b.types && `${b.types} type`, b.kind, p].filter(Boolean).join(' · ');
+  return [expand(b.names).map(properName).join(', '), b.sets?.join(', '), b.types && `${b.types} type`, b.kind, p].filter(Boolean).join(' · ');
 }
 let open = -1; // which bin is unfolded for editing
 // Search for a Pokémon, tap to add it, then tick which of its family should count too.
@@ -301,6 +301,25 @@ function picker(bin, i, changed) {
     if (typed && !found.includes(plain(typed))) list.append(button(`Use “${expand(typed).map(properName).join(', ')}”`, () => put(typed)));
   };
   input.onkeydown = (e) => { if (e.key !== 'Enter' || !input.value.trim()) return; e.preventDefault(); const v = input.value.trim(); put(/[,+±-]/.test(v) ? v : suggest(v)[0] ?? v); };
+  draw(); return box;
+}
+// Search for a set, tap to add it.
+function setPicker(bin, i, changed) {
+  const box = document.createElement('div'), chips = document.createElement('div'), list = document.createElement('div'), input = document.createElement('input'), label = document.createElement('label');
+  box.className = 'wide pick'; chips.className = 'chips'; list.className = 'found'; input.id = `bin${i}-sets`; input.type = 'search'; input.autocomplete = 'off'; input.spellcheck = false; input.placeholder = 'Search, like Jungle or 151';
+  label.append('From these sets', input); box.append(label, list, chips);
+  const button = (text, run, cls = '') => { const b = document.createElement('button'); b.type = 'button'; b.textContent = text; b.className = cls; b.onclick = run; return b; };
+  const set = (sets) => { if (sets.length) bin.sets = sets; else delete bin.sets; save(); changed(); draw(); };
+  function draw() {
+    chips.replaceChildren(...(bin.sets ?? []).map((s) => {
+      const top = document.createElement('div'), row = document.createElement('div'), name = button(s, null, 'which'), x = button('×', () => set(bin.sets.filter((o) => o !== s)), 'x');
+      row.className = 'chip'; name.disabled = true; x.setAttribute('aria-label', `Remove ${s}`); row.append(name, x); top.append(row); return top;
+    }));
+  }
+  const add = (s) => { input.value = ''; list.replaceChildren(); set([...(bin.sets ?? []), s]); input.focus(); };
+  const found = () => setsLike(cards, input.value).filter((s) => !bin.sets?.includes(s)).slice(0, 8);
+  input.oninput = () => { const f = found(); list.replaceChildren(...f.map((s) => button(s, () => add(s)))); if (input.value.trim() && !f.length) list.append(Object.assign(document.createElement('small'), { textContent: 'No set by that name' })); };
+  input.onkeydown = (e) => { if (e.key !== 'Enter') return; e.preventDefault(); const [f] = found(); if (f) add(f); };
   draw(); return box;
 }
 function drawBins() {
@@ -355,7 +374,7 @@ function drawBins() {
     };
     field('Name', 'name', true);
     if (last) return li;
-    f.append(picker(bin, i, refresh)); field('Types, like Fire, Water', 'types', true);
+    f.append(picker(bin, i, refresh), setPicker(bin, i, refresh)); field('Types, like Fire, Water', 'types', true);
     field('Kind', 'kind', true, 'select'); field('From $', 'min'); field('Up to, not including $', 'max');
     const del = make('button', 'wide', 'Remove this bin'); del.disabled = bins.length < 3; del.onclick = () => { bins.splice(i, 1); open = -1; save(); drawBins(); }; f.append(del);
     return li;

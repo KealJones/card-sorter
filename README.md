@@ -93,6 +93,8 @@ It comes with three setups:
 
 Bins get checked top to bottom and the **first match wins**, so drag them into the order you want. Rename them, change what goes in them, make your own. Up to nine.
 
+To keep a set together, search for it under **From these sets**. If the same picture was printed in more than one set, it goes with the likeliest one and tells you to check it, since the app can't read the set code or symbol yet.
+
 To send a whole evolution line to a bin, search for a Pokémon and tick the ones you want, or type it. `Wartortle+` adds what it evolves into, `Wartortle-` adds what it came from, and `Wartortle+-` gets the whole family.
 
 Cards from the first pass also go in a digital collection, with the price on the day you scanned them. That lives in your browser and nowhere else, so save it to a file now and then.
