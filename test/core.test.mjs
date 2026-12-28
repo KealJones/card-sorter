@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { DIM, SETUPS, blocked, decide, describe, expand, family, fits, findCard, properName, search, setsLike, suggest, watcher } from '../public/core.js';
+import { DIM, SETUPS, blocked, decide, describe, expand, family, fits, findCard, modern, properName, search, setsLike, suggest, watcher } from '../public/core.js';
 const C = (name, prices, more = {}) => ({ name, set: 'Base Set', number: '1', rarity: 'Common', type: 'Fire', prices, ...more });
 const bin = (list, pass = 'first', score = 0.95) => decide(list, { top: list.map((_, card) => ({ card, score })) }, SETUPS[{ first: 0, good: 1, energy: 2 }[pass]]).bin;
 test('first pass', () => {
@@ -13,10 +13,10 @@ test('first pass', () => {
   assert.equal(bin([C('a', { Normal: 0.1 }, { type: 'Basic Energy' })]), 'Energy');
 });
 test('a card that could be valuable never goes in a cheap pile', () => {
-  assert.equal(bin([C('a', { Normal: 0.5, 'Reverse Holofoil': 40 })]), 'Good stuff');
-  assert.equal(bin([C('a', { Normal: 0.5 }), C('b', { Normal: 60 })]), 'Good stuff');
-  assert.equal(bin([C('a', {})]), 'Good stuff');
-  assert.equal(bin([C('a', { Normal: 0.1 })], 'first', 0.3), 'Good stuff');
+  assert.equal(bin([C('a', { Normal: 0.5, 'Reverse Holofoil': 40 })]), 'Check me');
+  assert.equal(bin([C('a', { Normal: 0.5 }), C('b', { Normal: 60 })]), 'Check me');
+  assert.equal(bin([C('a', {})]), 'Check me');
+  assert.equal(bin([C('a', { Normal: 0.1 })], 'first', 0.3), 'Check me');
 });
 test('good pile', () => {
   for (const [v, want] of [[5, '$5 to $10'], [10, '$10 to $20'], [20, '$20 to $50'], [50, '$50 to $100'], [100, '$100 and up'], [2, 'Under $5']]) assert.equal(bin([C('a', { Normal: v })], 'good'), want);
@@ -102,4 +102,14 @@ test('a bin can ask for whole sets', () => {
   assert.equal(put([two, cheap], 0, 1).bin, 'Two');
   assert.match(blocked([base, { name: 'Again', sets: ['Base Set'] }, { name: 'Rest' }], 1), /Base is higher up/); assert.equal(blocked([base, two, { name: 'Rest' }], 1), '');
   assert.deepEqual(setsLike(list, 'base'), ['Base Set', 'Base Set 2']); assert.deepEqual(setsLike(list, ' '), []);
+});
+test('without a Check me bin, a maybe goes with its best guess and still says why', () => {
+  const bins = SETUPS[0].bins.slice(0, -1), d = decide([C('a', { Normal: 0.5, 'Reverse Holofoil': 40 })], { top: [{ card: 0, score: 1 }] }, { bins, guess: true });
+  assert.equal(d.bin, 'Garbage'); assert.ok(d.why);
+});
+test('a saved First pass gets the Check me bin once', () => {
+  const old = { name: 'First pass', bins: [{ name: 'Garbage', max: 1 }, { name: 'Good stuff' }] };
+  const names = () => modern(old).bins.map((b) => b.name).join();
+  assert.equal(names(), 'Garbage,Good stuff,Check me'); assert.equal(names(), 'Garbage,Good stuff,Check me'); assert.equal(old.bins[1].min, 5);
+  const removed = { guess: true, bins: [{ name: 'Good stuff' }] }; assert.equal(modern(removed).bins.length, 1);
 });

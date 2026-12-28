@@ -87,30 +87,34 @@ Open [kealjones.com/card-sorter](https://kealjones.com/card-sorter/), start the 
 
 It comes with three setups:
 
-- **First pass:** cards you collect, full art, foil, energy, trainer, $1 to $5, garbage (under $1), and good stuff ($5 and up, or anything it isn't sure about)
+- **First pass:** cards you collect, full art, foil, energy, trainer, $1 to $5, garbage (under $1), good stuff ($5 and up), and **Check me** for anything it isn't sure about
 - **Good pile:** the good stuff again, split at $5, $10, $20, $50 and $100
 - **By energy:** the eight energy types, plus other
 
 Bins get checked top to bottom and the **first match wins**, so drag them into the order you want. Rename them, change what goes in them, make your own. Up to nine.
 
-To keep a set together, search for it under **From these sets**. If the same picture was printed in more than one set, it goes with the likeliest one and tells you to check it, since the app can't read the set code or symbol yet.
+To keep a set together, search for it under **From these sets**. If it can't tell which set a card is from, it goes with the likeliest one and tells you to check it.
 
 To send a whole evolution line to a bin, search for a Pokémon and tick the ones you want, or type it. `Wartortle+` adds what it evolves into, `Wartortle-` adds what it came from, and `Wartortle+-` gets the whole family.
+
+You can delete the Check me bin if you need the space, but keep it if you can. Without it, those cards go with the app's best guess, so some piles will have wrong cards in them. Either way, the list puts a ⚠ on every card it wasn't sure about.
 
 Cards from the first pass also go in a digital collection, with the price on the day you scanned them. That lives in your browser and nowhere else, so save it to a file now and then.
 
 ## How it works
 
-It all runs on your phone, with no AI model and no account. It finds the card's four edges, straightens it out, boils the picture down to 360 numbers, and compares those with about 28,000 cards. It only looks at the picture because on a reverse holo everything else is shiny, and the glare hides it.
+It all runs on your phone, with no AI model and no account. The only thing it downloads as you scan is official card pictures. It finds the card's four edges, straightens it out, boils the picture down to 360 numbers, and compares those with about 28,000 cards. It only looks at the picture because on a reverse holo everything else is shiny, and the glare hides it.
 
-On [200 real phone photos](https://huggingface.co/datasets/Edobranchi/pokemon-card-phone-photos) of cards on carpet, lots of them in sleeves, it got the right name on all 200 and the exact card number on 184.
+A lot of cards share a picture, and sometimes one is worth 20 cents and the other is worth $20. When that happens, the app grabs the official picture of each card it could be and plays spot the difference, mostly on the number, set badge and symbol. That's how it can tell a plain Bidoof from one with a Ditto hiding under it.
+
+On 400 [real phone photos](https://huggingface.co/datasets/Edobranchi/pokemon-card-phone-photos) of cards on carpet, lots of them in sleeves, it found a match for 393 and got the exact card on 379 of those.
 
 Prices are TCGplayer market prices from [tcgcsv.com](https://tcgcsv.com), refreshed once a day.
 
 **What it can't do yet**
 
 - Tell a reverse holo or first edition from the plain version. If any version is worth $5 or more, the first pass puts it in good stuff
-- Tell apart reprints with the exact same picture, every time
+- Tell apart every reprint. Two cards that only differ by a stamp on the picture still look the same to it
 - Price graded cards. The prices are for loose ones
 - Price cards that aren't in English. It'll often still recognize one by the picture, but it shows the English card's price
 

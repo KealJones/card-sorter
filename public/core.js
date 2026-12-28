@@ -223,7 +223,7 @@ export const SETUPS = [
     { name: 'My collection', names: 'Rotom, Psyduck, Mimikyu, Morpeko, Pikachu, Maushold, Poke Ball Pattern, Master Ball Pattern, (Poke Ball)' },
     { name: 'Full art', kind: 'Full art', max: 5 }, { name: 'Foil', kind: 'Foil', max: 5 },
     { name: 'Energy', kind: 'Energy', max: 5 }, { name: 'Trainer', kind: 'Trainer', max: 5 },
-    { name: '$1 to $5', min: 1, max: 5 }, { name: 'Garbage', max: 1 }, { name: 'Good stuff' }] },
+    { name: '$1 to $5', min: 1, max: 5 }, { name: 'Garbage', max: 1 }, { name: 'Good stuff', min: 5 }, { name: 'Check me' }] },
   { name: 'Good pile', strict: true, bins: [
     { name: 'Future bets' }, { name: '$100 and up', min: 100 }, { name: '$50 to $100', min: 50, max: 100 }, { name: '$20 to $50', min: 20, max: 50 },
     { name: '$10 to $20', min: 10, max: 20 }, { name: '$5 to $10', min: 5, max: 10 }, { name: 'Under $5', max: 5 }, { name: 'Check me' }] },
@@ -283,6 +283,13 @@ export function fits(bin, c, value) {
     && (!priced || (value != null && value >= (bin.min ?? 0) && value < (bin.max ?? Infinity)));
 }
 
+// Lists saved before there was a Check me bin: Good stuff was holding both.
+export function modern(setup) {
+  const end = setup.bins.at(-1);
+  if (end.name === 'Good stuff' && end.min == null && !setup.guess && setup.bins.length < MAX_BINS) { end.min = 5; setup.bins.push({ name: 'Check me' }); }
+  return setup;
+}
+
 // Every kind a card counts as: a foil trainer is both, and the order of the bins decides.
 // "Foil" means it's only sold as a holo. A photo can't show whether a card that comes both ways is the shiny one.
 export function kinds(c) {
@@ -314,12 +321,13 @@ export function blocked(bins, i) {
   return above ? `Gets nothing: ${above.name} is higher up and takes all of these first. Drag this one above it.` : '';
 }
 
-// Doubt: if any version it could be belongs in the last bin, it goes there, so a maybe-valuable card is never lost.
-export function decide(cards, result, { bins, strict }) {
+// Doubt: a card that might be a valuable version goes in the last bin, for a person to look at. With guess on, there's no bin
+// for that: it goes where its likeliest version goes, and the reason still comes back so the list can warn about it.
+export function decide(cards, result, { bins, strict, guess }) {
   const [top] = result.top, card = cards[top.card], last = bins.at(-1).name;
   const maybe = result.top.filter((t) => t.score >= top.score - LOOKALIKE).map((t) => cards[t.card]);
   // Poké Ball and other pattern versions share the plain card's set, number and often its picture.
-  if (card.number) maybe.push(...cards.filter((c) => c.number === card.number && c.set === card.set && !maybe.includes(c)));
+  if (card.number) maybe.push(...cards.filter((c) => c.number === card.number && c.set === card.set && !maybe.includes(c) && !result.ruledOut?.includes(cards.indexOf(c))));
   if (!sure(cards, result.top)) return { bin: last, why: "Can't tell which card this is", card: null, value: null, score: top.score, maybe };
   // A bin that asks for cards by name also gets a card that might be one of them, for a person to look at.
   // Same for sets, unless the likely set has a bin of its own.
@@ -330,7 +338,8 @@ export function decide(cards, result, { bins, strict }) {
   const place = (c, v) => (bins.slice(0, -1).find((b) => fits(b, c, v)) ?? bins.at(-1)).name;
   const value = price(card), likely = place(card, value);
   const could = new Set(maybe.flatMap((c) => { const p = Object.values(c.prices).filter((v) => v != null); return (p.length ? p : [null]).map((v) => place(c, v)); }));
-  const doubt = likely !== last && (could.has(last) || (strict && could.size > 1));
+  const prized = bins.filter((b) => b.min != null && b.max == null).map((b) => b.name);
+  const doubt = likely !== last && (could.has(last) || prized.some((n) => n !== likely && could.has(n)) || (strict && could.size > 1));
   const why = doubt ? `Looks like ${likely}, but another version of it might not be` : value == null && likely === last ? 'No price for it' : '';
-  return { bin: doubt ? last : likely, why, card, value, score: top.score, maybe };
+  return { bin: doubt && !guess ? last : likely, why, card, value, score: top.score, maybe };
 }

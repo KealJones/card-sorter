@@ -58,7 +58,7 @@ button:focus-visible{outline:3px solid var(--pile);outline-offset:2px}
 .head{display:flex;align-items:stretch}
 .head b{flex:none;width:40px;display:grid;place-content:center;font-size:20px;color:var(--pile)}
 .head button{border:0;background:none;min-height:60px}.head .open{flex:1;text-align:left;padding:8px 0}
-.open small{display:block;font-weight:400;color:var(--dim)}.open .bad{color:#ff9f8a}
+.open small{display:block;font-weight:400;color:var(--dim)}.bad{color:#ff9f8a}
 .grip{flex:none;width:56px;padding:0;touch-action:none;cursor:grab;display:grid;place-content:center;gap:5px}.grip i{width:22px;height:3px;border-radius:2px;background:var(--dim)}
 .fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:4px 12px 12px}
 .fields label{display:grid;gap:4px;font-size:14px;color:var(--dim)}.fields .wide{grid-column:1/-1}
@@ -69,7 +69,7 @@ button:focus-visible{outline:3px solid var(--pile);outline-offset:2px}
 </style>
 <details id="edit" open><summary>Bins, in order</summary>
 <p><strong>The first match wins.</strong> Each card starts at bin 1 and stops at the first bin it fits. Drag a bin by its handle to move it up or down.</p>
-<ol id="bins"></ol><div class="row"><button id="add">Add a bin</button><button id="reset">Put these back to normal</button></div></details>
+<ol id="bins"></ol><p id="guess" hidden>There's no bin for cards it isn't sure about, so those go with its best guess. <button id="recheck">Add one back</button></p><div class="row"><button id="add">Add a bin</button><button id="reset">Put these back to normal</button></div></details>
 <style>#robot{margin-top:20px;border-top:1px solid var(--line)}#robot>summary{padding:14px 0;font-weight:700;min-height:44px}#robot p{margin:8px 0}
 #robot input:not([type=checkbox]),#robot select{font:inherit;font-size:16px;min-height:44px;width:100%;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:#0f1013;color:var(--ink)}
 #robot .tick{display:flex;gap:12px;align-items:center;min-height:44px}#robot .tick input{width:24px;height:24px}#robot a{color:var(--pile)}#rmap{padding-left:24px}</style>
@@ -86,9 +86,10 @@ button:focus-visible{outline:3px solid var(--pile);outline-offset:2px}
 <div class="row"><button id="rforget">Disconnect</button></div></div></details>
 </main>
 <script type="module">
-import { MAX_BINS, SETUPS, blocked, decide, evolvesFrom, expand, family, identify, plain, price, properName, setsLike, suggest, sure, watcher } from './core.js';
+import { MAX_BINS, SETUPS, blocked, decide, evolvesFrom, expand, family, identify, modern, plain, price, properName, setsLike, suggest, sure, watcher } from './core.js';
 import { add, fromFile, remove, toFile } from './collection.js';
 import { get, set } from './store.js';
+import { MOST, compare, narrow, pictureOf, twins } from './twins.js';
 import { FRESH, SPOTS, angle, boxes, runner } from './robot.js';
 const $ = (id) => document.getElementById(id), money = (v) => (v == null ? 'no price' : `$${v.toFixed(2)}`);
 const W = 720, H = 960, shot = new OffscreenCanvas(W, H).getContext('2d', { willReadFrequently: true });
@@ -98,7 +99,7 @@ const lost = () => { $('note').textContent = "This browser isn't keeping your li
 try {
   const old = localStorage.log && { own: JSON.parse(localStorage.own ?? '{}'), log: JSON.parse(localStorage.log), setups: JSON.parse(localStorage.setups ?? 'null'), now: +localStorage.now }; // where lists lived before IndexedDB
   const kept = await get('state') ?? old;
-  if (kept) { ({ own, log } = kept); setups = kept.setups ?? setups; now = Math.min(setups.length - 1, kept.now || 0); }
+  if (kept) { ({ own, log } = kept); setups = kept.setups ?? setups; setups[0] = modern(setups[0]); now = Math.min(setups.length - 1, kept.now || 0); }
   navigator.storage?.persist?.().catch(() => {}); // asks the browser not to clear it
 } catch { lost(); }
 const setup = () => setups[now];
@@ -116,9 +117,10 @@ function draw() {
     const b = document.createElement('button'); b.textContent = s.name; b.setAttribute('aria-pressed', i === now);
     b.onclick = () => { now = i; open = -1; save(); draw(); drawBins(); drawOwn(); }; return b;
   }));
-  $('sum').textContent = `${log.length} card${log.length === 1 ? '' : 's'}, about $${log.reduce((a, r) => a + (r.value ?? 0), 0).toFixed(2)}`;
+  const toCheck = log.filter((r) => r.check).length;
+  $('sum').textContent = `${log.length} card${log.length === 1 ? '' : 's'}, about $${log.reduce((a, r) => a + (r.value ?? 0), 0).toFixed(2)}${toCheck ? `, ${toCheck} to check` : ''}`;
   $('piles').replaceChildren(...[...Map.groupBy(log, (r) => r.bin)].map(([b, r]) => item(b, '', r.length)));
-  $('log').replaceChildren(...log.slice(-30).reverse().map((r) => item(r.name, `${r.set} · ${r.bin}`, money(r.value))));
+  $('log').replaceChildren(...log.slice(-30).reverse().map((r) => { const li = item(r.name, `${r.set} · ${r.bin}`, money(r.value)); if (r.check) li.firstChild.append(Object.assign(document.createElement('small'), { className: 'bad', textContent: `⚠ ${r.check}` })); return li; }));
 }
 function drawOwn() {
   $('collect').checked = collecting(); $('collectText').textContent = `Add cards scanned in ${setup().name} to my collection`;
@@ -171,6 +173,7 @@ function show(d) {
 }
 function record(d) {
   const r = { name: d.card?.name ?? 'Unknown card', set: d.card?.set ?? '', number: d.card?.number ?? '', value: d.value, bin: d.bin };
+  if (d.why && !d.picked) r.check = d.why;
   if (d.card && collecting()) { r.added = d.card.id; r.unsure = !!d.why && !d.picked; add(own, r.added, d.value, r.unsure); }
   log.push(r);
   save(); draw(); drawOwn(); show(d);
@@ -180,6 +183,31 @@ function read(source, sw, sh) { // center 3:4 crop, the same area the person see
   shot.drawImage(source, (sw - cw) / 2, (sh - ch) / 2, cw, ch, 0, 0, W, H);
   return shot.getImageData(0, 0, W, H).data;
 }
+// Cards that share a picture get compared with the official picture of each one, down where they differ.
+const pics = new Map();
+async function official(c) {
+  if (!pics.has(c.id)) {
+    pics.set(c.id, (async () => {
+      const r = await fetch(pictureOf(c)); if (!r.ok) throw new Error(r.status);
+      const b = await createImageBitmap(await r.blob()), g = new OffscreenCanvas(b.width, b.height).getContext('2d'); g.drawImage(b, 0, 0);
+      return { px: g.getImageData(0, 0, b.width, b.height).data, w: b.width, h: b.height };
+    })());
+    if (pics.size > 16) pics.delete(pics.keys().next().value);
+  }
+  try { return await pics.get(c.id); } catch (e) { pics.delete(c.id); throw e; }
+}
+async function closer(hit, source, sw, sh) {
+  const ids = sure(cards, hit.top) ? twins(cards, hit.top) : [];
+  if (ids.length < 2 || ids.length > MOST) return hit;
+  try {
+    // The full picture, not the small copy the first look uses: the number is tiny.
+    const s = Math.min(sw / W, sh / H), k = Math.min(s, 3), w = Math.round(W * k), h = Math.round(H * k), g = new OffscreenCanvas(w, h).getContext('2d', { willReadFrequently: true });
+    g.drawImage(source, (sw - W * s) / 2, (sh - H * s) / 2, W * s, H * s, 0, 0, w, h);
+    const { quad: q, opts: { flip } } = hit, quad = (flip ? [q[2], q[3], q[0], q[1]] : q).map((p) => p.map((v) => v * k)), px = g.getImageData(0, 0, w, h).data;
+    const got = await Promise.race([Promise.all(ids.map((i) => official(cards[i]))), new Promise((_, no) => setTimeout(no, 3000, new Error('slow')))]);
+    return narrow(hit, ids, compare({ px, w, h, quad }, got));
+  } catch { return hit; } // no internet: the picture alone, and it says so if that's not enough
+}
 function outline(q) {
   const g = $('box').getContext('2d'); g.clearRect(0, 0, W, H);
   if (!q) return;
@@ -188,12 +216,12 @@ function outline(q) {
 
 // Reads nonstop, moving or not. watcher() decides when a card counts, so holding still never matters.
 let count = null, idle = 0;
-function look() {
+async function look() {
   try {
     if ($('v').videoWidth && !(robot.state === 'moving')) { // nothing to read while the chute is turning
       const hit = identify(index, cards, read($('v'), $('v').videoWidth, $('v').videoHeight), W, H), yes = (count ??= watcher(cards))(hit);
       outline(hit?.quad);
-      if (yes) { const d = decide(cards, yes, setup()); record(d); robot.card(box(d.bin)); }
+      if (yes) { const d = decide(cards, await closer(yes, $('v'), $('v').videoWidth, $('v').videoHeight), setup()); record(d); robot.card(box(d.bin)); }
       idle = hit && sure(cards, hit.top) ? 0 : idle + 1;
       if (idle === 12 && log.length) $('why').textContent = 'That was the last one. Looking for the next card.';
     }
@@ -261,7 +289,7 @@ $('file').onchange = async (e) => {
   const f = e.target.files[0]; if (!f) return;
   const img = await createImageBitmap(f), hit = identify(index, cards, read(img, img.width, img.height), W, H);
   e.target.value = '';
-  if (hit) record(decide(cards, hit, setup())); else $('msg').textContent = "Couldn't find one card in that photo. Get the whole card in the picture and try again.";
+  if (hit) record(decide(cards, await closer(hit, img, img.width, img.height), setup())); else $('msg').textContent = "Couldn't find one card in that photo. Get the whole card in the picture and try again.";
 };
 const usd = (v) => `$${Number.isInteger(v) ? v : v.toFixed(2)}`;
 function rule(b) {
@@ -328,7 +356,7 @@ function drawBins() {
   const move = (from, to) => { if (to < 0 || to > bins.length - 2 || to === from) return false; bins.splice(to, 0, ...bins.splice(from, 1)); open = -1; save(); drawBins(); return true; };
   $('bins').replaceChildren(...bins.map((bin, i) => {
     const last = i === bins.length - 1, li = make('li', last ? 'rest' : ''), head = make('div', 'head'), name = make('button', 'open', bin.name), bad = blocked(bins, i);
-    name.append(make('small', '', last ? "Everything that didn't fit above, or that it isn't sure about. Always last." : rule(bin)));
+    name.append(make('small', '', last ? [bin.min != null || bin.max != null || bin.names || bin.sets || bin.types || bin.kind ? `${rule(bin)}, plus` : '', setup().guess ? "everything that didn't fit above. Always last." : "everything that didn't fit above, or that it isn't sure about. Always last."].filter(Boolean).join(' ').replace(/^e/, 'E') : rule(bin)));
     if (bad) name.append(make('small', 'bad', bad));
     name.setAttribute('aria-expanded', open === i); name.onclick = () => { open = open === i ? -1 : i; drawBins(); };
     head.append(make('b', '', i + 1), name); li.append(head);
@@ -373,15 +401,23 @@ function drawBins() {
       l.append(e); f.append(l);
     };
     field('Name', 'name', true);
-    if (last) return li;
+    if (last) {
+      if (!setup().guess && bins.length > 2) {
+        const del = make('button', 'wide', 'Remove this bin'); del.id = 'uncheck'; del.onclick = () => { setup().guess = true; bins.pop(); open = -1; save(); drawBins(); };
+        f.append(make('small', 'wide', "Better to keep this one. Without it, a card the app isn't sure about goes with its best guess, so some piles will have wrong cards in them. The list still warns you about each one."), del);
+      }
+      return li;
+    }
     f.append(picker(bin, i, refresh), setPicker(bin, i, refresh)); field('Types, like Fire, Water', 'types', true);
     field('Kind', 'kind', true, 'select'); field('From $', 'min'); field('Up to, not including $', 'max');
     const del = make('button', 'wide', 'Remove this bin'); del.disabled = bins.length < 3; del.onclick = () => { bins.splice(i, 1); open = -1; save(); drawBins(); }; f.append(del);
     return li;
   }));
   $('add').disabled = bins.length >= MAX_BINS;
+  $('guess').hidden = !setup().guess; $('recheck').disabled = bins.length >= MAX_BINS;
 }
 $('add').onclick = () => { const { bins } = setup(); let n = bins.length; while (bins.some((b) => b.name === `Bin ${n}`)) n++; bins.unshift({ name: `Bin ${n}` }); open = 0; save(); drawBins(); };
+$('recheck').onclick = () => { delete setup().guess; setup().bins.push({ name: setup().bins.some((b) => b.name === 'Check me') ? 'Check these' : 'Check me' }); open = -1; save(); drawBins(); };
 $('reset').onclick = () => { setups[now] = structuredClone(SETUPS[now]); open = -1; save(); drawBins(); };
 $('undo').onclick = () => { unlog(); save(); draw(); drawOwn(); };
 let armed = 0;
@@ -391,7 +427,7 @@ $('clear').onclick = () => {
 };
 $('copy').onclick = async () => {
   const cell = (v) => `"${String(v ?? '').replaceAll('"', '""')}"`;
-  const text = [['Card', 'Set', 'Number', 'Price', 'Pile'], ...log.map((r) => [r.name, r.set, r.number, r.value, r.bin])].map((r) => r.map(cell).join(',')).join('\n');
+  const text = [['Card', 'Set', 'Number', 'Price', 'Pile', 'Check'], ...log.map((r) => [r.name, r.set, r.number, r.value, r.bin, r.check])].map((r) => r.map(cell).join(',')).join('\n');
   try { await navigator.clipboard.writeText(text); $('copy').textContent = 'Copied'; } catch { $('copy').textContent = "Couldn't copy"; }
   setTimeout(() => { $('copy').textContent = 'Copy list'; }, 2000);
 };
