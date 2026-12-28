@@ -113,7 +113,7 @@ Prices are TCGplayer market prices from [tcgcsv.com](https://tcgcsv.com), refres
 
 **What it can't do yet**
 
-- Tell a reverse holo or first edition from the plain version. If any version is worth $5 or more, the first pass puts it in good stuff
+- Tell a reverse holo or first edition from the plain version. If any version is worth $5 or more, the first pass puts it in Check me
 - Tell apart every reprint. Two cards that only differ by a stamp on the picture still look the same to it
 - Price graded cards. The prices are for loose ones
 - Price cards that aren't in English. It'll often still recognize one by the picture, but it shows the English card's price
