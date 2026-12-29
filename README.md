@@ -61,6 +61,8 @@ If it can't read a card after 4 seconds, the card goes in the last box. If that 
 
 The phone and the board talk through a free public relay ([HiveMQ](https://www.hivemq.com/mqtt/public-mqtt-broker/)). All that goes over it is stuff like "turn to 90", but anyone with your code could move your robot.
 
+> **Mid-redesign:** the chute now holds each card with a small servo gate, so it needs a third SG90. `draw-it-yourself.pdf` has the new pieces. The other cutouts, the build guide and the motor program still have the old version.
+
 ### The cardboard
 
 All 18 pieces fit on the four sides of that one box.
