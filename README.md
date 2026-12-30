@@ -11,7 +11,7 @@ There's also a plan for a cardboard robot that does the sorting, because nobody 
 ## Where it's at
 
 - **The app works.** It reads real cards from a live phone camera, foils included.
-- **The robot is a plan with software.** In a computer simulation, 216 of 216 cards landed flat in the right bin. The program that runs the motors is written too. The phone's half passes tests against a pretend board, and the board's half compiles, but nobody has built the thing yet, so it has never moved a real motor.
+- **The robot is a plan with software.** In a computer simulation, 177 of 180 cards landed flat in the right bin. The program that runs the motors is written too. The phone's half passes tests against a pretend board, and the board's half compiles, but nobody has built the thing yet, so it has never moved a real motor.
 
 Expect about 2 seconds a card. That's a guess until somebody builds one.
 
@@ -29,7 +29,7 @@ No 3D printer, no soldering, no glue. It's cardboard, skewers, tape and rubber b
 | **[Ruler sizes](cutouts/measurements.md)** | The same numbers as plain text |
 | **[Full-size cutouts](cutouts/all-pieces.pdf)** (PDF) | For tracing. Print at 100% and tape the pages together. [One PDF per piece](cutouts) too |
 
-**Try this before you cut anything:** put a rubber band around a bottle cap and roll it across a stack of about 20 junk cards. If it slides off one card at a time, you're good. If it grabs a clump, that's the part that needs fixing first.
+**Try this before you cut anything:** put a rubber band around a jar lid about 2½ in wide, and put about 20 junk cards against a wall. Roll the lid half a turn away from the wall, then half a turn back. If one card slides all the way out each time, you're good. If it grabs a clump, that's the part that needs fixing first.
 
 ### Buy
 
@@ -48,7 +48,7 @@ Prices are from December 2026. A plain ESP32 board works too, with a mini breadb
 - 9 paper clips
 - Tape
 - Rubber bands, including one wide one
-- 1 milk jug cap, about 1½ in wide
+- 1 jar lid, about 2½ in wide (a bottle cap is too small, it drags the card back in)
 - 1 full half-liter water bottle, so the phone doesn't tip it over
 - A USB-C cable and a phone charger, 5 V and 2 A or more
 - A spare phone
