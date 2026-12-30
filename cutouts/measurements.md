@@ -46,6 +46,10 @@ Fold at 1 and 2 1/2, the long way, toward you. Cut 3 off one end of the middle s
 
 Poke a hole in both legs, 1/2 from the other end and 1/2 from the edge.
 
+## Feed arm patch: Cut 1, 1 x 2 1/2
+
+No folds. Cut a hole 1/2 wide x 1 long, 1/4 from one end and both sides. Tape it inside the feed arm's servo leg, holes lined up, so the thin cardboard there doesn't crumble.
+
 ## Box bottom: Cut 8, 3 x 4
 
 No folds. The garbage box doesn't get one.
