@@ -1,7 +1,7 @@
 // Card sorter robot: does the moves the phone asks for. All the deciding happens in the web page.
 // Orders come over a public message relay, because an https page on an iPhone can't talk to a board directly:
-//   feed <n> <read> <ways>                   slide one card down the chute, onto the closed gate
-//   drop <n> <box> <read> <hold ms> <ways>   turn to a box, open the gate, let the card fall, come back, then feed the next one
+//   feed <n> <read> <ways> <roll ms>                   slide one card down the chute, onto the closed gate
+//   drop <n> <box> <read> <hold ms> <ways> <roll ms>   turn to a box, open the gate, let the card fall, come back, then feed the next one
 //   turn <n> <angle>                         just point somewhere, for lining things up
 //   gate <n> <1 open, 0 closed> <ways>       just move the gate, for lining things up
 //   stop | hello
@@ -14,10 +14,10 @@
 #include <WiFi.h>
 #include "motion.h"
 
-const char *VERSION = "2", *RELAY = "broker.hivemq.com";
+const char *VERSION = "3", *RELAY = "broker.hivemq.com";
 const int PIN[3] = {25, 26, 27}; // turning servo, feed servo, gate servo
 enum { TURN, FEED, GATE };
-const float BACK = 5, PUSH = 175; // how far the feed wheel winds back and pushes
+const int NEUTRAL = 1500, SPEED = 250; // feed servo spins all the way round: its pulse sets a speed, not an angle
 const float SHUT = 140, OPEN = 40;
 
 WiFiClient net;
@@ -26,7 +26,7 @@ ImprovWiFi improv(&Serial);
 String code, hear, tell;
 char order[64] = "";
 bool halt = false, on[3] = {false, false, false};
-float at[3] = {100, BACK, SHUT};
+float at[3] = {100, 0, SHUT};
 long last = -1;
 
 void say(const String &s) { relay.publish(tell.c_str(), s.c_str()); }
@@ -47,12 +47,17 @@ void move(int s, float to, float msPerDeg) {
   if (!halt) put(s, to);
 }
 // Only one servo moves at a time, so a phone charger can keep up.
-void feed(int ways) { move(FEED, way(PUSH, ways & 1), 2.6); rest(120); move(FEED, way(BACK, ways & 1), 2.6); }
+void spin(int us, float ms) { if (!halt) { ledcWrite(FEED, us * 65536 / 20000); rest(ms); } ledcWrite(FEED, 0); } // no pulse at all is the surest stop
+// Roll one card out, then back up a little to tuck the next one in again. Rolling all the way back would scuff it.
+void feed(int ways, float ms) {
+  const int v = ways & 1 ? -SPEED : SPEED; ms = constrain(ms, 100, 3000);
+  spin(NEUTRAL + v, ms); spin(NEUTRAL, 120); spin(NEUTRAL - v, ms * 0.3f); spin(NEUTRAL, 60);
+}
 void gate(bool open, int ways) { move(GATE, way(open ? OPEN : SHUT, ways & 2), 2); }
 void obey() {
   char s[64]; strcpy(s, order); order[0] = 0; halt = false;
-  long n = 0; int ways = 0, open = 0; float a = 0, b = 0, c = 0;
-  const bool drop = sscanf(s, "drop %ld %f %f %f %d", &n, &a, &b, &c, &ways) == 5, one = sscanf(s, "feed %ld %f %d", &n, &a, &ways) == 3, turn = sscanf(s, "turn %ld %f", &n, &a) == 2, flap = sscanf(s, "gate %ld %d %d", &n, &open, &ways) == 3;
+  long n = 0; int ways = 0, open = 0; float a = 0, b = 0, c = 0, roll = 0;
+  const bool drop = sscanf(s, "drop %ld %f %f %f %d %f", &n, &a, &b, &c, &ways, &roll) == 6, one = sscanf(s, "feed %ld %f %d %f", &n, &a, &ways, &roll) == 4, turn = sscanf(s, "turn %ld %f", &n, &a) == 2, flap = sscanf(s, "gate %ld %d %d", &n, &open, &ways) == 3;
   if (!drop && !one && !turn && !flap) return;
   if (n != last) {
     last = n;
@@ -66,7 +71,7 @@ void obey() {
       gate(false, ways);
       move(TURN, b, 5.24);
     }
-    if ((drop || one) && !halt) feed(ways);
+    if ((drop || one) && !halt) feed(ways, roll);
   }
   if (!halt) say(String("ok ") + n);
 }

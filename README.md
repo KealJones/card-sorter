@@ -11,7 +11,7 @@ There's also a plan for a cardboard robot that does the sorting, because nobody 
 ## Where it's at
 
 - **The app works.** It reads real cards from a live phone camera, foils included.
-- **The robot is a plan with software.** In a computer simulation, 177 of 180 cards landed flat in the right bin. The program that runs the motors is written too. The phone's half passes tests against a pretend board, and the board's half compiles, but nobody has built the thing yet, so it has never moved a real motor.
+- **The robot is a plan with software.** In a computer simulation, 216 of 216 cards landed flat in the right bin. The program that runs the motors is written too. The phone's half passes tests against a pretend board, and the board's half compiles, but nobody has built the thing yet, so it has never moved a real motor.
 
 Expect about 2 seconds a card. That's a guess until somebody builds one.
 
@@ -19,7 +19,7 @@ Expect about 2 seconds a card. That's a guess until somebody builds one.
 
 **[Watch it go together in 3D](https://kealjones.com/card-sorter/build.html)**, one step at a time, wiring included.
 
-No 3D printer, no soldering, no glue. It's cardboard, skewers, tape and rubber bands, plus about $26 to $31 of electronics before tax and shipping.
+No soldering, no glue. It's cardboard, skewers, tape and rubber bands, two small [3D printed pieces](print), plus about $24 to $37 of electronics before tax and shipping.
 
 | Get this | What it has |
 |---|---|
@@ -29,14 +29,15 @@ No 3D printer, no soldering, no glue. It's cardboard, skewers, tape and rubber b
 | **[Ruler sizes](cutouts/measurements.md)** | The same numbers as plain text |
 | **[Full-size cutouts](cutouts/all-pieces.pdf)** (PDF) | For tracing. Print at 100% and tape the pages together. [One PDF per piece](cutouts) too |
 
-**Try this before you cut anything:** put a rubber band around a jar lid about 2½ in wide, and put about 20 junk cards against a wall. Roll the lid half a turn away from the wall, then half a turn back. If one card slides all the way out each time, you're good. If it grabs a clump, that's the part that needs fixing first.
+**Try this before you cut anything:** put a rubber band around a bottle cap and roll it across a stack of about 20 junk cards. If it slides off one card at a time, you're good. If it grabs a clump, that's the part that needs fixing first.
 
 ### Buy
 
 | Part | How many | Where | About |
 |---|---|---|---|
 | ESP32 board with a servo shield, already soldered | 1 | [Amazon](https://www.amazon.com/dp/B0H74SJNXP) | $13 |
-| SG90 servos, the 180 degree kind (not 360) | 3 | [Amazon 2-packs](https://www.amazon.com/s?k=DIYables+SG90+servo+180+degree+2+pieces) or [AliExpress](https://www.aliexpress.us/item/3256807825623296.html) | $13 to $18 for two 2-packs |
+| SG90 servo, the 360 degree "continuous rotation" kind | 1 | [ProtoSupplies](https://protosupplies.com/product/servo-motor-micro-sg90-360-degree-continuous-rotation/) or [Micro Center](https://www.microcenter.com/product/647076/leo-sales-ltd-plastic-gear-servo-360) | $4 to $14 |
+| SG90 servos, the 180 degree kind | 2 | [Amazon 2-packs](https://www.amazon.com/s?k=DIYables+SG90+servo+180+degree+2+pieces) or [AliExpress](https://www.aliexpress.us/item/3256807825623296.html) | $7 to $10 for a 2-pack |
 
 Prices are from December 2026. A plain ESP32 board works too, with a mini breadboard and some jumper wires. If you swap in a different one, make sure its servo pins can put out **5 V**. A lot of the tiny ESP32-C3 ones only do 3.3 V there, and the servos barely move on that.
 
@@ -48,7 +49,6 @@ Prices are from December 2026. A plain ESP32 board works too, with a mini breadb
 - 9 paper clips
 - Tape
 - Rubber bands, including one wide one
-- 1 jar lid, about 2½ in wide (a bottle cap is too small, it drags the card back in)
 - 1 full half-liter water bottle, so the phone doesn't tip it over
 - A USB-C cable and a phone charger, 5 V and 2 A or more
 - A spare phone
@@ -63,9 +63,16 @@ If it can't read a card after 4 seconds, the card goes in the last box. If that 
 
 The phone and the board talk through a free public relay ([HiveMQ](https://www.hivemq.com/mqtt/public-mqtt-broker/)). All that goes over it is stuff like "turn to 90", but anyone with your code could move your robot.
 
+### The printed parts
+
+The feed arm and its wheel are in [`print`](print): one [3MF with both](print/feed-arm-and-wheel.3mf), or separate STLs. They take about 21 g of PLA at 0.2 mm layers and need no supports. Cardboard was too flimsy around the servo, so skip the feed arm in the drawing guide and the full-size cutouts.
+
+- **Wheel:** press any plastic arm from the servo's bag into the star-shaped pocket and put two of the pointed servo screws through its holes. The slits underneath take the screws wherever the holes land. The big middle hole is for the tiny center screw
+- **Arm:** the full-spin servo goes in from the flat side, with two pointed screws through its ears. A skewer goes through the long sleeve
+
 ### The cardboard
 
-All 26 pieces fit on the four sides of that one box.
+All 25 pieces fit on the four sides of that one box.
 
 | Piece | Cut | Inches |
 |---|---|---|
@@ -78,7 +85,6 @@ All 26 pieces fit on the four sides of that one box.
 | Chute | 1 | 5¼ × 12¾ |
 | Stack tray | 1 | 2½ × 6¾ |
 | Phone rail | 1 | 8¼ × 18½ |
-| Feed arm | 1 | 3½ × 6 |
 
 Those are the outside sizes. [Draw it yourself](cutouts/draw-it-yourself.pdf) shows the folds and holes.
 

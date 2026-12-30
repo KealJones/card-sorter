@@ -85,6 +85,7 @@ button:focus-visible{outline:3px solid var(--pile);outline-offset:2px}
 <div class="row"><button id="ropen">Open gate</button><button id="rshut">Close gate</button><button id="rone">Feed one</button></div>
 <label class="tick"><input type="checkbox" id="rgate"><span>The gate swings the wrong way</span></label>
 <label class="tick"><input type="checkbox" id="rwheel"><span>The wheel rolls backward</span></label>
+<div class="row"><button id="rshort">Roll less</button><button id="rlong">Roll more</button></div><p id="rroll">Feed one should roll the wheel out about ¾ of a turn, then back a little.</p>
 <label>How long to let each card fall, in milliseconds<input id="rhold" type="number" min="200" max="3000" step="50" inputmode="numeric"></label>
 <div class="row"><button id="rforget">Disconnect</button></div></div></details>
 </main>
@@ -253,7 +254,7 @@ async function join() {
     link = mqtt.connect('wss://broker.hivemq.com:8884/mqtt', { queueQoSZero: false }); heardAt = 0; const mine = link;
     mine.on('connect', () => { mine.subscribe(`card-sorter/${cfg.code}/said`); mine.publish(`card-sorter/${cfg.code}/do`, 'hello'); if (!heardAt) rsay('Waiting for the robot. Is it plugged in?'); });
     mine.on('message', (_, m) => {
-      const text = String(m); if (text === 'hi 1') return rsay('The board has an old program. Install the new one from the setup page.'); if (!heardAt && robot.state === 'off') rsay('Connected'); heardAt = Date.now();
+      const text = String(m); if (/^hi [12]$/.test(text)) return rsay('The board has an old program. Install the new one from the setup page.'); if (!heardAt && robot.state === 'off') rsay('Connected'); heardAt = Date.now();
       if (robot.heard(text)) count = null; // forget the last card, so two of the same in a row both count
     });
     keep(); drawRobot(); rsay("Reaching the relay. If this doesn't change, your Wi-Fi may be blocking it.");
@@ -276,6 +277,8 @@ $('rflip').onchange = () => { cfg.flip = $('rflip').checked; keep(); robot.point
 $('ropen').onclick = () => robot.gate(true); $('rshut').onclick = () => robot.gate(false); $('rone').onclick = () => robot.one();
 $('rgate').onchange = () => { cfg.gate = $('rgate').checked; keep(); robot.gate(false); };
 $('rwheel').onchange = () => { cfg.wheel = $('rwheel').checked; keep(); };
+const roll = (d) => { cfg.roll = Math.min(2000, Math.max(200, cfg.roll + d)); keep(); robot.one(); };
+$('rshort').onclick = () => roll(-25); $('rlong').onclick = () => roll(25);
 $('rhold').onchange = () => { cfg.hold = Math.min(3000, Math.max(200, +$('rhold').value || FRESH.hold)); keep(); drawRobot(); };
 get('robot').then((c) => { if (c) cfg = { ...FRESH, ...c }; drawRobot(); if (cfg.code) { $('robot').open = true; join(); } }).catch(drawRobot);
 
