@@ -4,7 +4,7 @@ No printer needed. Every piece is a rectangle of cardboard about 5/32 in thick, 
 
 ## Box: Cut 9, 16 x 3
 
-Fold at 3 1/4, 7 1/2, 10 3/4 and 15. In one long edge, cut a notch from 8 1/4 to 10, 3/4 deep.
+Fold at 3 1/4, 7 1/2, 10 3/4 and 15.
 
 ## Tower: Cut 1, 22 3/4 x 16 1/4
 
@@ -26,9 +26,9 @@ Fold at 2 1/4 and 5 1/2. Poke a pencil hole in the exact middle.
 
 Poke holes in both sides, up from the fold: 3/4 up at 1/4 from the front, 1 3/4 up at 1/4 from the back.
 
-## Turning chute: Cut 1, 5 1/4 x 13 1/4
+## Turning chute: Cut 1, 5 1/4 x 12 3/4
 
-Fold at 1 1/4 and 4, the long way. At one end, cut off the last 1/2 except from 2 1/4 to 3. That stub is the lip.
+Fold at 1 1/4 and 4, the long way. In the middle of one short edge, cut a notch 1/4 wide and 1 deep, from 2 1/2 to 2 3/4.
 
 ## Stack tray: Cut 1, 2 1/2 x 6 3/4
 
@@ -36,9 +36,9 @@ Fold across at 3 3/4, toward you. Trim the top 1 3/4 of the short part down to a
 
 ## Phone rail: Cut 1, 8 1/4 x 18 1/2
 
-Fold at 2 1/2 and 5 3/4, the long way. Cut a hole 1 3/4 square, 1/4 from one end and from 3 1/4 to 5 across.
+Fold at 2 1/2 and 5 3/4, the long way. Cut a hole 1 3/4 square, 3/4 from one end and from 3 1/4 to 5 across.
 
-Poke holes in both sides: 1/2 from the edge at 13 1/4 and 17 3/8 from the camera end, and 3/4 from the edge at 7 3/4 for the light.
+Poke holes in both sides: 1/2 from the edge at 13 1/4 and 17 3/8 from the camera end.
 
 ## Feed arm: Cut 1, 3 1/2 x 6
 
@@ -46,6 +46,6 @@ Fold at 1 and 2 1/2, the long way, toward you. Cut 3 off one end of the middle s
 
 Poke a hole in both legs, 1/2 from the other end and 1/2 from the edge.
 
-## Lip pad: Cut 1 from a junk card, 3 1/2 x 1/2
+## Box bottom: Cut 8, 3 x 4
 
-Fold at 1, 1 3/4 and 2 1/2, all the same way, into a triangle.
+No folds. The garbage box doesn't get one.
