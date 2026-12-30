@@ -12,5 +12,6 @@ int main() {
   }
   assert(travel(10, 10, 5) == 0 && ease(10, 10, 0, 0) == 10);
   for (float t = 0; t < 900; t++) { const float w = fabsf(wiggle(t, 900)); assert(t < 315 ? w == 0 : t < 585 ? w <= 0.8f : w <= 2.5f); }
+  assert(way(40, false) == 40 && way(40, true) == 140);
   puts("motion ok");
 }

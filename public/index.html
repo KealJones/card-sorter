@@ -82,6 +82,9 @@ button:focus-visible{outline:3px solid var(--pile);outline-offset:2px}
 <p><strong>Line it up.</strong> Pick a spot, and the chute goes there. Nudge it until the lip sits in the middle of the notch.</p>
 <select id="rspot" aria-label="Spot"></select><div class="row"><button id="rless">Nudge left</button><button id="rmore">Nudge right</button></div>
 <label class="tick"><input type="checkbox" id="rflip"><span>It turns the wrong way</span></label>
+<div class="row"><button id="ropen">Open gate</button><button id="rshut">Close gate</button><button id="rone">Feed one</button></div>
+<label class="tick"><input type="checkbox" id="rgate"><span>The gate swings the wrong way</span></label>
+<label class="tick"><input type="checkbox" id="rwheel"><span>The wheel rolls backward</span></label>
 <label>How long to let each card fall, in milliseconds<input id="rhold" type="number" min="200" max="3000" step="50" inputmode="numeric"></label>
 <div class="row"><button id="rforget">Disconnect</button></div></div></details>
 </main>
@@ -236,7 +239,7 @@ const robot = runner({ cfg: () => cfg, send: (s) => link?.publish(`card-sorter/$
 const keep = () => { set('robot', cfg).catch(() => {}); };
 function drawRobot() {
   const { bins } = setup(), where = boxes(bins);
-  $('rjoin').hidden = !!link; $('rrun').hidden = !link; $('rflip').checked = cfg.flip; $('rhold').value = cfg.hold; $('rcode').value = cfg.code;
+  $('rjoin').hidden = !!link; $('rrun').hidden = !link; $('rflip').checked = cfg.flip; $('rgate').checked = cfg.gate; $('rwheel').checked = cfg.wheel; $('rhold').value = cfg.hold; $('rcode').value = cfg.code;
   $('rmap').replaceChildren(...SPOTS.map((_, i) => { const li = document.createElement('li'); li.textContent = bins[where.indexOf(i)]?.name ?? 'Empty'; return li; }));
   const was = $('rspot').value || 'read';
   $('rspot').replaceChildren(new Option('Reading spot (straight ahead)', 'read'), ...SPOTS.map((_, i) => new Option(`Box ${i + 1}`, i))); $('rspot').value = was;
@@ -250,7 +253,7 @@ async function join() {
     link = mqtt.connect('wss://broker.hivemq.com:8884/mqtt', { queueQoSZero: false }); heardAt = 0; const mine = link;
     mine.on('connect', () => { mine.subscribe(`card-sorter/${cfg.code}/said`); mine.publish(`card-sorter/${cfg.code}/do`, 'hello'); if (!heardAt) rsay('Waiting for the robot. Is it plugged in?'); });
     mine.on('message', (_, m) => {
-      const text = String(m); if (!heardAt && robot.state === 'off') rsay('Connected'); heardAt = Date.now();
+      const text = String(m); if (text === 'hi 1') return rsay('The board has an old program. Install the new one from the setup page.'); if (!heardAt && robot.state === 'off') rsay('Connected'); heardAt = Date.now();
       if (robot.heard(text)) count = null; // forget the last card, so two of the same in a row both count
     });
     keep(); drawRobot(); rsay("Reaching the relay. If this doesn't change, your Wi-Fi may be blocking it.");
@@ -270,6 +273,9 @@ $('rspot').onchange = () => robot.point($('rspot').value);
 const nudge = (d) => { const k = $('rspot').value; cfg.nudge = { ...cfg.nudge, [k]: (cfg.nudge[k] ?? 0) + d }; keep(); robot.point(k); rsay(`${$('rspot').selectedOptions[0].text}: ${angle(cfg, k)}°`); };
 $('rless').onclick = () => nudge(-1); $('rmore').onclick = () => nudge(1);
 $('rflip').onchange = () => { cfg.flip = $('rflip').checked; keep(); robot.point($('rspot').value); };
+$('ropen').onclick = () => robot.gate(true); $('rshut').onclick = () => robot.gate(false); $('rone').onclick = () => robot.one();
+$('rgate').onchange = () => { cfg.gate = $('rgate').checked; keep(); robot.gate(false); };
+$('rwheel').onchange = () => { cfg.wheel = $('rwheel').checked; keep(); };
 $('rhold').onchange = () => { cfg.hold = Math.min(3000, Math.max(200, +$('rhold').value || FRESH.hold)); keep(); drawRobot(); };
 get('robot').then((c) => { if (c) cfg = { ...FRESH, ...c }; drawRobot(); if (cfg.code) { $('robot').open = true; join(); } }).catch(drawRobot);
 

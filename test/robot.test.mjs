@@ -13,9 +13,9 @@ test('every box is somewhere the servo can point, and no two bins share one', ()
   assert.equal(boxes(SETUPS[0].bins)[SETUPS[0].bins.findIndex((b) => b.name === 'Garbage')], 4);
 });
 test('feeds, reads, drops, and only counts the answer to the latest order', () => {
-  const { r, sent, ok } = setup(); r.start(); assert.match(sent[0], /^feed \d+ 100$/);
+  const { r, sent, ok } = setup(); r.start(); assert.match(sent[0], /^feed \d+ 100 0$/);
   r.card(4); assert.equal(sent.length, 1); assert.equal(r.heard('ok 1'), false); assert.ok(ok());
-  r.card(4); assert.match(sent[1], /^drop \d+ 90 100 900$/); assert.equal(ok(), true); assert.equal(r.state, 'reading');
+  r.card(4); assert.match(sent[1], /^drop \d+ 90 100 900 0$/); assert.equal(ok(), true); assert.equal(r.state, 'reading');
 });
 test('a lost message is sent again with the same number, then it gives up', () => {
   const { r, sent, told, wait } = setup(); r.start(); wait(7001); assert.equal(sent[1], sent[0]); wait(7001); wait(7001); assert.equal(sent.at(-1), 'stop'); assert.match(told.at(-1), /answering/); assert.equal(r.state, 'off');
@@ -24,4 +24,9 @@ test('unreadable cards go to the last box, and three in a row stops it', () => {
   const { r, sent, told, wait, ok } = setup(); r.start(); ok(); wait(4001); assert.match(sent[1], /^drop \d+ 170 /); ok(); wait(4001); ok(); wait(4001);
   assert.equal(sent.at(-1), 'stop'); assert.match(told.at(-1), /no card/);
   r.start(); ok(); wait(4001); ok(); r.card(0); ok(); wait(4001); ok(); wait(4001); assert.equal(r.state, 'moving'); // a good read starts the count over
+});
+test('servos that went in backward are told so, and trying the gate or wheel by hand stops the sorting', () => {
+  const sent = [], r = runner({ cfg: () => ({ ...FRESH, wheel: true, gate: true }), send: (s) => sent.push(s), tell() {}, last: () => 8 });
+  r.start(); r.gate(true); r.gate(false); r.one(); assert.equal(r.state, 'off');
+  assert.deepEqual(sent.map((s) => s.replace(/ \d+/, '')), ['feed 100 3', 'gate 1 3', 'gate 0 3', 'feed 100 3']);
 });
