@@ -46,6 +46,10 @@ Fold at 1 and 2 1/2, the long way, toward you. Cut 3 off one end of the middle s
 
 Poke a hole in both legs, 1/2 from the other end and 1/2 from the edge.
 
+## Chute leg: Cut 1, 4 3/4 x 6 1/2
+
+Fold at 3/4 and 4, the long way. Cut a piece 3 1/4 wide x 1 1/2 tall out of the top of the middle. Then cut a 1/2 x 1/2 notch in the middle of that new edge, for the gate servo's wire.
+
 ## Feed arm patch: Cut 1, 1 x 2 1/2
 
 No folds. Cut a hole 1/2 wide x 1 long, 1/4 from one end and both sides. Tape it inside the feed arm's servo leg, holes lined up, so the thin cardboard there doesn't crumble.

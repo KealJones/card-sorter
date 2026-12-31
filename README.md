@@ -24,7 +24,7 @@ No 3D printer, no soldering, no glue. It's cardboard, skewers, tape and rubber b
 | Get this | What it has |
 |---|---|
 | **[Shopping list](docs/shopping-list.pdf)** (PDF) | Everything to buy or dig out of a drawer, with checkboxes |
-| **[3D build guide](https://kealjones.com/card-sorter/build.html)** | 24 animated steps you can spin and zoom, from folding the tower to plugging in every wire |
+| **[3D build guide](https://kealjones.com/card-sorter/build.html)** | 25 animated steps you can spin and zoom, from folding the tower to plugging in every wire |
 | **[Draw it yourself](cutouts/draw-it-yourself.pdf)** (PDF) | Every piece shrunk to fit a page, with every hole, fold and slot measured from its nearest side. All you need is a ruler |
 | **[Ruler sizes](cutouts/measurements.md)** | The same numbers as plain text |
 | **[Full-size cutouts](cutouts/all-pieces.pdf)** (PDF) | For tracing. Print at 100% and tape the pages together. [One PDF per piece](cutouts) too |
@@ -66,7 +66,7 @@ The phone and the board talk through a free public relay ([HiveMQ](https://www.h
 
 ### The cardboard
 
-All 27 pieces fit on the four sides of that one box.
+All 28 pieces fit on the four sides of that one box.
 
 | Piece | Cut | Inches |
 |---|---|---|
@@ -79,6 +79,7 @@ All 27 pieces fit on the four sides of that one box.
 | Chute | 1 | 5¼ × 12¾ |
 | Stack tray | 1 | 2½ × 6¾ |
 | Phone rail | 1 | 8¼ × 18½ |
+| Chute leg | 1 | 4¾ × 6½ |
 | Feed arm | 1 | 3½ × 6 |
 | Feed arm patch | 1 | 1 × 2½ |
 

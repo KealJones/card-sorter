@@ -17,7 +17,7 @@ const spin = new OrbitControls(cam, R.domElement); spin.enableDamping = true; sp
 
 // ---- parts
 const turner = new T.Group(); turner.name = 'turner'; S.add(turner); // everything the turning servo carries
-const CARRIED = /^(turn_horn|swivel|chute|gate_(servo|arm|tape))/;
+const CARRIED = /^(turn_horn|swivel|chute|leg|gate_(servo|arm|tape))/;
 function put(name, g) { g.name = name; g.traverse((o) => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); (CARRIED.test(name) ? turner : S).add(g); return (things[name] = { g }); }
 const paint = (color) => new T.MeshStandardMaterial({ color, roughness: 0.8, side: T.DoubleSide });
 const box = (g, x, y, z, w, d, h, color) => { const m = new T.Mesh(new T.BoxGeometry(w, d, h), paint(color)); m.position.set(x, y, z); g.add(m); return m; };
@@ -25,7 +25,7 @@ const X1 = V(1, 0, 0), IN = 25.4, D = 0.5547, E = 0.83205;
 // Folding: [a point on the unfolded middle panel, which way the sides stick out from it, half its width]. The sides swing about its two long edges.
 const FOLDS = {
   tower: [[0, 8.75, 0], [0, -1, 0], 1.375], deck: [[0, 0, 7.33], [0, 0, -1], 1.625], swivel: [[0, 0, 8.0648], [0, 0, 1], 1.625],
-  chute: [[0, 1.2342, 10.3059], [0, -D, E], 1.375], phone_rail: [[0, -11.0895, 13.2267], [0, 0.242536, -0.970143], 1.625], arm: [[-0.375, 0, 0.5], [0, 0, -1], 0.75],
+  chute: [[0, 1.2342, 10.3059], [0, -D, E], 1.375], phone_rail: [[0, -11.0895, 13.2267], [0, 0.242536, -0.970143], 1.625], arm: [[-0.375, 0, 0.5], [0, 0, -1], 0.75], leg: [[0, -6.5, 0], [0, 1, 0], 1.625],
 };
 function foldU(geo, [p0, n, half]) {
   const rest = geo.attributes.position.array.slice(), N = V(...n), P = V(...p0).multiplyScalar(IN), v = V(), h = half * IN;
@@ -97,7 +97,7 @@ const cap = (g, at, along, len, w = 2.5, d = 2.5) => { const m = box(g, 0, 0, 0,
 const LEADS = {
   turn: { path: [V(0, 14, 172), V(0, 0, 158), V(14, -40, 146), V(50, -44, 138), V(62, -30, 130)], plug: V(62, -24, 126), dir: V(0, 0.83, -0.56), j: 0, pin: 'D25' },
   feed: { path: [V(29, 100, 284), V(38, 108, 286), V(62, 108, 280), V(68, 100, 250), V(66, 92, 232)], plug: V(66, 90, 227), dir: V(0, -0.2, -0.98), j: 2, pin: 'D26' },
-  gate: { path: [V(14, -194, 98), V(14, -160, 118), V(14, -90, 164), V(26, -40, 196), V(56, -34, 194), V(66, -20, 176)], plug: V(66, -16, 172), dir: V(0, 0.4, -0.92), j: 1, pin: 'D27', turns: 4 },
+  gate: { path: [V(14, -194, 98), V(1, -172, 119), V(1, -152, 121), V(14, -90, 164), V(26, -40, 196), V(56, -34, 194), V(66, -20, 176)], plug: V(66, -16, 172), dir: V(0, 0.4, -0.92), j: 1, pin: 'D27', turns: 5 },
 };
 const strand = (l, i, path) => path.map((p) => p.clone().add(new T.Vector3().crossVectors(l.dir, X1).multiplyScalar(i * 1.3)));
 for (const [n, l] of Object.entries(LEADS)) {
@@ -140,7 +140,7 @@ const UP = V(0, -D, E), DOWN = V(0, -E, -D), TRAY = V(0, 0.1644, 0.98639); const
 for (const [i, c] of ['#e2574c', '#4f8fdc', '#59a85c', '#9b6bd0', '#e8962e'].entries()) { const g = new T.Group(); box(g, 0, 0, 0, 63, 88, 0.6, '#f7d84a'); box(g, 0, 14, 0.4, 53, 38, 0.3, c); box(g, 0, -23, 0.4, 53, 26, 0.3, '#fff8df'); put('card' + i, g); cards.push(g); }
 
 // ---- the steps. in: [part or parts, where they come from in mm, or 'fold' or 'draw'], one after another
-const all = (n, k) => Array.from({ length: k }, (_, i) => `${n}[${i}]`), WHEEL = ['feed_horn', 'cap', 'band'], TOP = ['turn_horn', 'swivel', 'swivel_skewer_front', 'swivel_skewer_back', 'chute', 'chute_band', 'gate_servo', 'gate_tape'], PINS = ['lVIN', 'lGND', 'lD27', 'lD26', 'lD25', 'lgnd', 'l5v'];
+const all = (n, k) => Array.from({ length: k }, (_, i) => `${n}[${i}]`), WHEEL = ['feed_horn', 'cap', 'band'], TOP = ['turn_horn', 'swivel', 'swivel_skewer_front', 'swivel_skewer_back', 'chute', 'chute_band', 'leg', 'gate_servo', 'gate_tape'], PINS = ['lVIN', 'lGND', 'lD27', 'lD26', 'lD25', 'lgnd', 'l5v'];
 const WIRING = [[50, 72, 134], [1, -0.12, 0.12], 76], jumpers = (n) => ['orange', 'red', 'brown'].map((c) => [`${n}_${c}`, 'draw']);
 const STEPS = [
   { t: 'Fold the tower and add its feet', p: ['Press the two fold lines with a butter knife, then fold it into a U.', 'Push both feet up into the slots at the bottom.'], in: [['tower', 'fold'], ['foot_front', [0, 0, -130]], ['foot_rear', [0, 0, -130]]], cam: [[0, 95, 200], [0.8, -1, 0.45], 270] },
@@ -153,6 +153,7 @@ const STEPS = [
   { t: 'Tape the gate servo under the chute', p: ["Fold both sides of the chute up. The notch is the bottom end.", 'Lay a servo flat underneath, with its shaft right beside the notch.', 'Tape it. A rubber band here would cross in front of the camera.', "Leave its little arm off for now."], solo: ['chute', 'gate_servo', 'gate_tape'], in: [['chute', 'fold'], ['gate_servo', [60, -30, -60]], ['gate_tape', [0, -20, -50]]], cam: [[0, -170, 115], [0.8, -1, -0.55], 95] },
   { t: 'Screw the turning arm under the swivel', p: ['Fold the swivel into a U.', 'Hold the long two-ended servo arm under the middle hole and put in two tiny screws.'], solo: ['swivel', 'turn_horn'], in: [['swivel', 'fold'], ['turn_horn', [0, 0, -60]]], cam: [[0, 0, 225], [0.8, -1, -0.35], 75] },
   { t: 'Put the chute on the swivel', p: ['Two skewers through the swivel, low one in front, about 4 inches long.', 'Lay the chute on them. Hook a rubber band on one end of a skewer, over the top of the chute, and onto the other end. Do both skewers.', 'Slide it until the low end is about 3¼ inches above the table.', 'Just rest it on the turning servo. You aim it later.'], in: [[['turn_horn', 'swivel'], [0, 0, 110]], ['swivel_skewer_front', [130, 0, 0]], ['swivel_skewer_back', [130, 0, 0]], [['chute', 'gate_servo', 'gate_tape'], [0, -70, 130]], ['chute_band', [0, 0, 60]]], cam: [[0, -40, 190], [1, -0.9, 0.45], 215] },
+  { t: 'Tape a leg under the chute', p: ['Fold the leg into a U and put smooth packing tape along its bottom edge, so it slides.', "Stand it under the chute, about 6½ inches out from the servo. The gate servo's wire goes through the notch.", 'Slide it up or down the slope until the swivel sits flat, then tape both sides to the chute.', 'It holds the weight, so the servo only has to turn. Use the machine on a table or a flat box, not a floor with grout lines.'], ghost: ['chute'], in: [['leg', 'fold'], ['leg', [0, -60, -20]]], cam: [[0, -100, 130], [1, -0.7, 0.25], 200] },
   { t: 'Put the phone rail on top', p: ['Fold both long edges down and set it over the tower like a saddle.', 'The camera hole goes out front.', 'Two skewers go through the rail and the tower.'], in: [['phone_rail', 'fold'], ['phone_rail', [0, 0, 130]], ['phone_skewer_front', [130, 0, 0]], ['phone_skewer_rear', [130, 0, 0]]], cam: [[0, -30, 260], [1, -1, 0.5], 280] },
   { t: 'Put the program on the board', p: ['On a computer, open the setup page in Chrome or Edge:', 'Plug in just the board. Nothing should be wired to it yet.', 'Press Install, give it your Wi-Fi, and write down the 10-letter code it shows you.', 'Then unplug it.'], link: ['robot.html', 'kealjones.com/card-sorter/robot.html'], solo: ['esp', 'usb'], in: [['esp', [0, 0, 0]], ['usb', 'draw']], cam: [[42, 102, 150], [1, -0.5, 0.35], 60] },
   { t: 'Put the board on the tower', p: ['First find VIN, GND, D25, D26 and D27 on your board. The names may end up facing the cardboard.', 'Board: pins out, USB end down. Tape the top edge and the two bottom corners. Keep tape off the pins and the USB port.', 'Little breadboard: stick or tape it beside the board, toward the front.'], labels: PINS.slice(0, 5), in: [['esp', [90, 0, 0]], ['tape_esp', [40, 0, 0]], ['breadboard', [90, 0, 0]]], cam: WIRING },
