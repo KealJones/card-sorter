@@ -78,6 +78,7 @@ button:focus-visible{outline:3px solid var(--pile);outline-offset:2px}
 <div id="rjoin"><p><a href="./build.html">Build the cardboard one</a>, then <a href="./robot.html">set up its board</a> on a computer, then type its code here.</p>
 <input id="rcode" aria-label="Robot code" placeholder="Robot code" autocapitalize="none" autocorrect="off" autocomplete="off" spellcheck="false" maxlength="10"><div class="row"><button id="rgo">Connect</button></div></div>
 <div id="rrun" hidden><div class="row"><button id="rstart" class="go">Start sorting</button><button id="rstop">Stop</button></div>
+<label class="tick"><input type="checkbox" id="rscan"><span>Scan only. Every card drops straight ahead, and the chute doesn't turn</span></label>
 <p><strong>Which box is which</strong>, from far left:</p><ol id="rmap"></ol>
 <p><strong>Line it up.</strong> Pick a spot, and the chute goes there. Nudge it until the lip sits in the middle of the notch.</p>
 <select id="rspot" aria-label="Spot"></select><div class="row"><button id="rless">Nudge left</button><button id="rmore">Nudge right</button></div>
@@ -240,7 +241,7 @@ const robot = runner({ cfg: () => cfg, send: (s) => link?.publish(`card-sorter/$
 const keep = () => { set('robot', cfg).catch(() => {}); };
 function drawRobot() {
   const { bins } = setup(), where = boxes(bins);
-  $('rjoin').hidden = !!link; $('rrun').hidden = !link; $('rflip').checked = cfg.flip; $('rgate').checked = cfg.gate; $('rwheel').checked = cfg.wheel; $('rhold').value = cfg.hold; $('rcode').value = cfg.code;
+  $('rjoin').hidden = !!link; $('rrun').hidden = !link; $('rflip').checked = cfg.flip; $('rscan').checked = cfg.scan; $('rstart').textContent = cfg.scan ? 'Start scanning' : 'Start sorting'; $('rgate').checked = cfg.gate; $('rwheel').checked = cfg.wheel; $('rhold').value = cfg.hold; $('rcode').value = cfg.code;
   $('rmap').replaceChildren(...SPOTS.map((_, i) => { const li = document.createElement('li'); li.textContent = bins[where.indexOf(i)]?.name ?? 'Empty'; return li; }));
   const was = $('rspot').value || 'read';
   $('rspot').replaceChildren(new Option('Reading spot (straight ahead)', 'read'), ...SPOTS.map((_, i) => new Option(`Box ${i + 1}`, i))); $('rspot').value = was;
@@ -276,6 +277,7 @@ $('rless').onclick = () => nudge(-1); $('rmore').onclick = () => nudge(1);
 $('rflip').onchange = () => { cfg.flip = $('rflip').checked; keep(); robot.point($('rspot').value); };
 $('ropen').onclick = () => robot.gate(true); $('rshut').onclick = () => robot.gate(false); $('rone').onclick = () => robot.one();
 $('rgate').onchange = () => { cfg.gate = $('rgate').checked; keep(); robot.gate(false); };
+$('rscan').onchange = () => { cfg.scan = $('rscan').checked; keep(); drawRobot(); };
 $('rwheel').onchange = () => { cfg.wheel = $('rwheel').checked; keep(); };
 const roll = (d) => { cfg.roll = Math.min(2000, Math.max(200, cfg.roll + d)); keep(); robot.one(); };
 $('rshort').onclick = () => roll(-25); $('rlong').onclick = () => roll(25);

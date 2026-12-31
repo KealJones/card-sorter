@@ -30,3 +30,11 @@ test('servos that went in backward are told so, and trying the gate or wheel by 
   r.start(); r.gate(true); r.gate(false); r.one(); assert.equal(r.state, 'off');
   assert.deepEqual(sent.map((s) => s.replace(/ \d+/, '')), ['feed 100 3 500', 'gate 1 3', 'gate 0 3', 'feed 100 3 500']);
 });
+test('scan only opens the gate, waits for the card to fall, then feeds the next one, and never turns', () => {
+  let t = 0; const sent = [], r = runner({ cfg: () => ({ ...FRESH, scan: true }), send: (s) => sent.push(s), tell() {}, last: () => 8, now: () => t });
+  const ok = () => r.heard(`ok ${sent.at(-1).split(' ')[1]}`), wait = (ms) => { t += ms; r.tick(); };
+  r.start(); ok(); r.card(0); assert.equal(ok(), false); assert.equal(ok(), false); wait(500); assert.equal(sent.length, 2); wait(401);
+  assert.equal(ok(), true); wait(4001); // this one can't be read, so it drops too
+  assert.deepEqual(sent.map((s) => s.replace(/ \d+/, '')), ['feed 100 0 500', 'gate 1 0', 'feed 100 0 500', 'gate 1 0']);
+  ok(); r.stop(); wait(5000); assert.equal(sent.at(-1), 'stop');
+});

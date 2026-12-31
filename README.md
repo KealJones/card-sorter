@@ -57,7 +57,7 @@ Prices are from December 2026. A plain ESP32 board works too, with a mini breadb
 ### Wake it up
 
 1. On a computer, open the [robot setup page](https://kealjones.com/card-sorter/robot.html) in Chrome or Edge. It puts the program on the board over USB, gets it on your Wi-Fi, and gives you a code. There's a wiring picture there too.
-2. On the phone, open the card sorter, tap **Robot**, and type in the code.
+2. On the phone, open the card sorter, tap **Robot**, and type in the code. Tick **Scan only** there if you just want every card read and dropped in one pile.
 3. Follow the last few steps of the 3D guide to aim the chute and the gate, then start the camera and hit **Start sorting**.
 
 If it can't read a card after 4 seconds, the card goes in the last box. If that happens 3 times in a row, it stops, because it's probably out of cards.
