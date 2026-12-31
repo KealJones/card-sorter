@@ -89,7 +89,7 @@ Those are the outside sizes. [Draw it yourself](cutouts/draw-it-yourself.pdf) sh
 
 ### Optional: print the feed arm and wheel
 
-The cardboard feed arm and cap wheel are all you need. If you have a 3D printer, there's a sturdier version of both in [`print`](print): one [3MF with both](print/feed-arm-and-wheel.3mf), or separate STLs. They take about 24 g of PLA at 0.2 mm layers and need no supports. The printed wheel is 2 inches across, so tap **Roll less** in the app until one card comes out at a time. Everything else stays the same. Nobody has printed these yet.
+The cardboard feed arm and cap wheel are all you need. If you have a 3D printer, there's a sturdier version of both in [`print`](print): one [3MF with both](print/feed-arm-and-wheel.3mf), or separate files. They take about 28 g of PLA at 0.2 mm layers and need no supports. The printed wheel is about 2⅜ inches across, so keep the stack of cards under 1¼ inches, and tap **Roll less** in the app until one card comes out at a time. Everything else stays the same. Nobody has printed these yet.
 
 - **Wheel:** press any plastic arm from the servo's bag into the star-shaped pocket and put two of the pointed servo screws through its holes. The slits underneath take the screws wherever the holes land. The big middle hole is for the tiny center screw
 - **Arm:** the full-spin servo goes in from the flat side, with two pointed screws through its ears. A skewer goes through the long sleeve
