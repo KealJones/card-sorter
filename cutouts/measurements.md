@@ -42,7 +42,7 @@ Poke holes in both sides: 1/2 from the edge at 13 1/4 and 17 3/8 from the camera
 
 ## Feed arm: Cut 1, 3 1/2 x 6
 
-Fold at 1 and 2 1/2, the long way, toward you. Cut 3 off one end of the middle strip. At that end of the right-hand leg, cut a hole 1/2 wide x 1 long, 1/4 from the end and both edges.
+Fold at 1 and 2 1/2, the long way, toward you. Cut 3 off one end of the middle strip. At that end of the right-hand leg, cut a hole 1/2 wide x 1 long, 1/4 from the end and both edges. Snip a 1/4 triangle off both outside corners at that end too, or they reach the last cards before the wheel does.
 
 Poke a hole in both legs, 1/2 from the other end and 1/2 from the edge.
 
@@ -52,7 +52,7 @@ Fold at 3/4 and 4, the long way. Cut a piece 3 1/4 wide x 1 1/2 tall out of the 
 
 ## Feed arm patch: Cut 1, 1 x 2 1/2
 
-No folds. Cut a hole 1/2 wide x 1 long, 1/4 from one end and both sides. Tape it inside the feed arm's servo leg, holes lined up, so the thin cardboard there doesn't crumble.
+No folds. Cut a hole 1/2 wide x 1 long, 1/4 from one end and both sides. Snip a 1/4 triangle off one corner at that end. Tape it inside the feed arm's servo leg, holes and snipped corners lined up, so the thin cardboard there doesn't crumble.
 
 ## Box bottom: Cut 8, 3 x 4
 

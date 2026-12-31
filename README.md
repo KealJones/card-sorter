@@ -47,7 +47,7 @@ Prices are from December 2026. A plain ESP32 board works too, with a mini breadb
 - 2 more boxes for it to stand on. Garbage drops into one, so make it a big one
 - 5 bamboo skewers, 12 in
 - 9 paper clips
-- 1 milk jug cap, about 1½ in wide, or a water bottle cap
+- 1 milk jug cap, about 1½ in wide. A water bottle cap is too small to reach the bottom of the stack
 - Tape
 - Rubber bands, including one wide one
 - 1 full half-liter water bottle, so the phone doesn't tip it over
@@ -89,7 +89,7 @@ Those are the outside sizes. [Draw it yourself](cutouts/draw-it-yourself.pdf) sh
 
 ### Optional: print the feed arm and wheel
 
-The cardboard feed arm and bottle cap wheel are all you need. If you have a 3D printer, there's a sturdier version of both in [`print`](print): one [3MF with both](print/feed-arm-and-wheel.3mf), or separate STLs. They take about 21 g of PLA at 0.2 mm layers and need no supports. Everything else stays the same.
+The cardboard feed arm and bottle cap wheel are all you need. If you have a 3D printer, there's a sturdier version of both in [`print`](print): one [3MF with both](print/feed-arm-and-wheel.3mf), or separate STLs. They take about 20 g of PLA at 0.2 mm layers and need no supports. Everything else stays the same.
 
 - **Wheel:** press any plastic arm from the servo's bag into the star-shaped pocket and put two of the pointed servo screws through its holes. The slits underneath take the screws wherever the holes land. The big middle hole is for the tiny center screw
 - **Arm:** the full-spin servo goes in from the flat side, with two pointed screws through its ears. A skewer goes through the long sleeve
