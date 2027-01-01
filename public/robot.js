@@ -35,7 +35,7 @@ export function runner({ cfg, send, tell, last, now = () => Date.now() }) {
       if (state === 'moving' && falling) { if (now() - since > cfg().hold) go(feed); }
       else if (state === 'moving' && now() - since > 7000) { // the same number again, so a card is never dropped twice
         if (++tries === 3) stop("The robot isn't answering. Check its power and Wi-Fi."); else { since = now(); send(order); }
-      } else if (state === 'reading' && now() - since > 4000) { // nothing readable: clear the chute, or two cards pile up
+      } else if (state === 'reading' && now() - since > 6000) { // nothing readable: clear the chute, or two cards pile up
         if (++misses === 3) stop('Stopped: three tries and no card I could read. Out of cards, or one is stuck.'); else drop(last());
       }
     },

@@ -21,9 +21,9 @@ test('a lost message is sent again with the same number, then it gives up', () =
   const { r, sent, told, wait } = setup(); r.start(); wait(7001); assert.equal(sent[1], sent[0]); wait(7001); wait(7001); assert.equal(sent.at(-1), 'stop'); assert.match(told.at(-1), /answering/); assert.equal(r.state, 'off');
 });
 test('unreadable cards go to the last box, and three in a row stops it', () => {
-  const { r, sent, told, wait, ok } = setup(); r.start(); ok(); wait(4001); assert.match(sent[1], /^drop \d+ 170 /); ok(); wait(4001); ok(); wait(4001);
+  const { r, sent, told, wait, ok } = setup(); r.start(); ok(); wait(6001); assert.match(sent[1], /^drop \d+ 170 /); ok(); wait(6001); ok(); wait(6001);
   assert.equal(sent.at(-1), 'stop'); assert.match(told.at(-1), /no card/);
-  r.start(); ok(); wait(4001); ok(); r.card(0); ok(); wait(4001); ok(); wait(4001); assert.equal(r.state, 'moving'); // a good read starts the count over
+  r.start(); ok(); wait(6001); ok(); r.card(0); ok(); wait(6001); ok(); wait(6001); assert.equal(r.state, 'moving'); // a good read starts the count over
 });
 test('servos that went in backward are told so, and trying the gate or wheel by hand stops the sorting', () => {
   const sent = [], r = runner({ cfg: () => ({ ...FRESH, wheel: true, gate: true }), send: (s) => sent.push(s), tell() {}, last: () => 8 });
@@ -34,7 +34,7 @@ test('scan only opens the gate, waits for the card to fall, then feeds the next 
   let t = 0; const sent = [], r = runner({ cfg: () => ({ ...FRESH, scan: true }), send: (s) => sent.push(s), tell() {}, last: () => 8, now: () => t });
   const ok = () => r.heard(`ok ${sent.at(-1).split(' ')[1]}`), wait = (ms) => { t += ms; r.tick(); };
   r.start(); ok(); r.card(0); assert.equal(ok(), false); assert.equal(ok(), false); wait(500); assert.equal(sent.length, 2); wait(401);
-  assert.equal(ok(), true); wait(4001); // this one can't be read, so it drops too
+  assert.equal(ok(), true); wait(6001); // this one can't be read, so it drops too
   assert.deepEqual(sent.map((s) => s.replace(/ \d+/, '')), ['feed 100 0 500', 'gate 1 0', 'feed 100 0 500', 'gate 1 0']);
   ok(); r.stop(); wait(5000); assert.equal(sent.at(-1), 'stop');
 });

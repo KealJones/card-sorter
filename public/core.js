@@ -50,6 +50,9 @@ export function search(index, d, k = 12) {
   for (const t of top) t.score /= unit;
   return top;
 }
+// How much the brightness varies across the picture window.
+const contrast = (f) => { let n = 0, a = 0, b = 0; for (let y = 16; y < 64; y += 2) for (let x = 10; x < 90; x += 2) { const i = (y * CARD_W / 2 + x) * 4, l = 0.3 * f[i] + 0.59 * f[i + 1] + 0.11 * f[i + 2]; n++; a += l; b += l * l; } return Math.sqrt(Math.max(0, b / n - (a / n) ** 2)); };
+const dot = (index, c, d) => { let s = 0; for (let i = 0, o = c * DIM; i < DIM; i++) s += index[o++] * d[i]; return s / ((127 * Math.sqrt(DIM)) / 4) ** 2; };
 
 // Finds one card by color, on a plain background. Quick. Returns 4 corners (long side down) or null.
 export function findCard(px, w, h) {
@@ -153,16 +156,18 @@ export function findEdges(px, w, h, max = 10) {
 }
 
 // Cuts the four-cornered card out of a photo and straightens it. grow > 0 takes in more of the surroundings.
-export function flatten(px, w, h, q, { grow = 0, flip = false } = {}) {
+export function flatten(px, w, h, q, { grow = 0, flip = false, size = 1 } = {}) {
   const mid = [0, 1].map((k) => (q[0][k] + q[1][k] + q[2][k] + q[3][k]) / 4);
   let [a, b, c, d] = q.map((p) => p.map((v, k) => mid[k] + (v - mid[k]) * (1 + grow)));
   if (flip) [a, b, c, d] = [c, d, a, b];
-  const out = new Uint8ClampedArray(CARD_W * CARD_H * 4);
-  for (let y = 0, o = 0; y < CARD_H; y++) for (let x = 0; x < CARD_W; x++, o += 4) {
-    const s = (x + 0.5) / CARD_W, t = (y + 0.5) / CARD_H;
-    const p = [0, 1].map((k) => (a[k] * (1 - s) + b[k] * s) * (1 - t) + (d[k] * (1 - s) + c[k] * s) * t);
-    const i = (Math.max(0, Math.min(h - 1, p[1] | 0)) * w + Math.max(0, Math.min(w - 1, p[0] | 0))) * 4;
-    out[o] = px[i]; out[o + 1] = px[i + 1]; out[o + 2] = px[i + 2]; out[o + 3] = 255;
+  const fw = CARD_W * size, fh = CARD_H * size, out = new Uint8ClampedArray(fw * fh * 4);
+  const [ax, ay] = a, [bx, by] = b, [cx, cy] = c, [dx, dy] = d; // plain numbers: this runs hundreds of times a look
+  for (let y = 0, o = 0; y < fh; y++) {
+    const t = (y + 0.5) / fh, lx = ax * (1 - t) + dx * t, ly = ay * (1 - t) + dy * t, rx = bx * (1 - t) + cx * t, ry = by * (1 - t) + cy * t;
+    for (let x = 0; x < fw; x++, o += 4) {
+      const s = (x + 0.5) / fw, i = (Math.max(0, Math.min(h - 1, (ly * (1 - s) + ry * s) | 0)) * w + Math.max(0, Math.min(w - 1, (lx * (1 - s) + rx * s) | 0))) * 4;
+      out[o] = px[i]; out[o + 1] = px[i + 1]; out[o + 2] = px[i + 2]; out[o + 3] = 255;
+    }
   }
   return out;
 }
@@ -187,8 +192,56 @@ export function identify(index, cards, px, w, h) {
   return sure(cards, best.top) || plainly ? best : null;
 }
 
+// The same search, quicker: a rough look at every card, then a close one at the best few hundred.
+let rough = null;
+const shrink = (d, o, out, at) => { // brightness in 2 by 2 blocks, then color in 2 by 2 blocks
+  for (const [from, w, h] of [[0, LW, LH], [LW * LH, CW, CH], [LW * LH + CW * CH, CW, CH]])
+    for (let y = 0; y < h; y += 2) for (let x = 0; x < w; x += 2) { const i = o + from + y * w + x; out[at++] = d[i] + d[i + 1] + d[i + w] + d[i + w + 1]; }
+};
+function quick(index, d, k = 12) {
+  const n = index.length / DIM, R = DIM / 4, q = new Int16Array(R), s = new Float32Array(n);
+  if (rough?.index !== index) { rough = { index, v: new Int16Array(n * R) }; for (let c = 0; c < n; c++) shrink(index, c * DIM, rough.v, c * R); }
+  shrink(d, 0, q, 0);
+  for (let c = 0, o = 0; c < n; c++) { let t = 0; for (let i = 0; i < R; i++) t += rough.v[o++] * q[i]; s[c] = t; }
+  let sum = 0, sq = 0; for (const v of s) { sum += v; sq += v * v; }
+  const mean = sum / n, bar = mean + 2.3 * Math.sqrt(sq / n - mean * mean), top = []; // the top 1 in 100 or so
+  for (let c = 0; c < n; c++) if (s[c] >= bar || n < 400) top.push({ card: c, score: dot(index, c, d) });
+  return top.sort((a, b) => b.score - a.score).slice(0, k);
+}
+
+// Every card on the chute, for when a few slide down together. quad is any one card seen there: they all share its track, size and tilt.
+// It looks all the way along that track. A card's picture has to be showing, so one hidden underneath can't be read.
+export function along(index, cards, px, w, h, quad, first = null) {
+  const [a, b, c, d] = quad, X = [b[0] - a[0], b[1] - a[1]], Y = [(d[0] - a[0] + c[0] - b[0]) / 2, (d[1] - a[1] + c[1] - b[1]) / 2];
+  const spot = (u, v) => { const x = (a[0] + X[0] * u + Y[0] * v) | 0, y = (a[1] + X[1] * u + Y[1] * v) | 0; return x < 0 || y < 0 || x >= w || y >= h ? -1 : (y * w + x) * 4; };
+  const found = first ? [{ ...first, v: 0 }] : [];
+  const fits = (v) => spot(0.5, v + 0.03) >= 0 && spot(0.5, v + 0.97) >= 0;
+  for (let v = -4; v <= 4; v += 0.05) {
+    if (!fits(v) || found.some((f) => Math.abs(f.v - v) < 0.1)) continue;
+    const look = ([side, long, tilt, size, flip]) => { // small moves of the same card
+      const at = (x, y) => [0, 1].map((k) => a[k] + X[k] * (0.5 + side + x * size) + Y[k] * (v + long + 0.5 + y * size) + tilt * (k ? 1 : -1) * (Y[1 - k] * y + X[1 - k] * x));
+      const q = [at(-0.5, -0.5), at(0.5, -0.5), at(0.5, 0.5), at(-0.5, 0.5)];
+      const f = flatten(px, w, h, q, { flip, size: 0.5 }); return { quad: q, opts: { flip }, f, d: describe(f, CARD_W / 2, CARD_H / 2) };
+    };
+    for (const flip of [false, true]) {
+      let m = [0, 0, 0, 1, flip], best = look(m); if (contrast(best.f) < 8) continue; // bare cardboard
+      let top = quick(index, best.d); if (top[0].score < 0.4) continue;
+      const score = (t) => Math.max(...top.slice(0, 6).map(({ card }) => dot(index, card, t.d)));
+      let high = score(best);
+      for (const [k, by] of [[1, 0.025], [0, 0.04], [1, 0.02], [2, 0.03], [3, 0.04], [1, 0.02], [0, 0.02], [3, 0.03], [2, 0.015], [1, 0.01]]) for (const q of [-by, by]) { const n = [...m]; n[k] += q; const t = look(n), g = score(t); if (g > high) { high = g; best = t; m = n; } }
+      top = quick(index, best.d);
+      if (clear(cards, top)) found.push({ top, quad: best.quad, opts: best.opts, v: v + m[1] });
+    }
+  }
+  const mid = (f) => f.v + (f.opts.flip ? 0.715 : 0.285), over = (f, o) => mid(f) > o.v && mid(f) < o.v + 1, out = [];
+  for (const f of found.sort((x, y) => (y.v === 0) - (x.v === 0) || y.top[0].score - x.top[0].score)) if (!out.some((o) => (f.top[0].score < 0.74 && over(f, o)) || Math.abs(o.v - f.v) < (o.top[0].card === f.top[0].card ? 0.5 : 0.12))) out.push(f);
+  return out;
+}
+
 // Real photos (test/real.mjs) set these. Foils and sleeves score low, but the right card still leads the next different card by a lot.
 const SURE = 0.78, FAIR = 0.64;
+// For a card found by guessing where it is: bare cardboard and card text look a bit like lots of cards, a real one only like itself.
+const clear = (cards, top) => { const other = top.find((t) => base(cards[t.card]) !== base(cards[top[0].card])) ?? top.at(-1); return top[0].score >= 0.55 && top[0].score - (other?.score ?? 0) >= 0.22; };
 const base = (c) => plain(c.name).replace(/ [-(].*/, '');
 export function sure(cards, top) {
   const other = top.find((t) => base(cards[t.card]) !== base(cards[top[0].card])) ?? (top.length > 1 ? top.at(-1) : null), lead = top[0].score - (other?.score ?? 0);
@@ -321,11 +374,21 @@ export function blocked(bins, i) {
   return above ? `Gets nothing: ${above.name} is higher up and takes all of these first. Drag this one above it.` : '';
 }
 
+// Stamped, store-only and special foil versions share the regular card's picture and number, and a photo can't tell them apart.
+// The regular one is by far the likeliest, so that's the one it gets called. The others stay in the running as a maybe.
+const SPECIAL = /Prize Pack|Exclusives|Miscellaneous|Promo|Battle Academy|Trick or Trade|League|Championship|Jumbo/;
+const oddness = (c) => (SPECIAL.test(c.set) ? 2 : 0) + (/[([]/.test(c.name.replace(/\(\d+\)/, '')) ? 1 : 0), digits = (c) => String(c.number).replace(/^0+(?=\d)/, '');
+export function regular(cards, card, ruledOut = []) {
+  if (!oddness(card) || !(String(card.number).includes('/') || /Energy/.test(card.name))) return card; // a number like 12 is used by too many sets
+  const same = cards.filter((c) => digits(c) === digits(card) && base(c) === base(card) && oddness(c) < oddness(card) && !(c.set === card.set && ruledOut.includes(cards.indexOf(c))));
+  return same.sort((a, b) => oddness(a) - oddness(b) || (b.set === card.set) - (a.set === card.set))[0] ?? card;
+}
+
 // Doubt: a card that might be a valuable version goes in the last bin, for a person to look at. With guess on, there's no bin
 // for that: it goes where its likeliest version goes, and the reason still comes back so the list can warn about it.
 export function decide(cards, result, { bins, strict, guess }) {
-  const [top] = result.top, card = cards[top.card], last = bins.at(-1).name;
-  const maybe = result.top.filter((t) => t.score >= top.score - LOOKALIKE).map((t) => cards[t.card]);
+  const [top] = result.top, seen = cards[top.card], card = result.top.length > 1 ? regular(cards, seen, result.ruledOut) : seen, last = bins.at(-1).name; // one on its own was picked by a person
+  const maybe = [...new Set([card, ...result.top.filter((t) => t.score >= top.score - LOOKALIKE).map((t) => cards[t.card])])];
   // Poké Ball and other pattern versions share the plain card's set, number and often its picture.
   if (card.number) maybe.push(...cards.filter((c) => c.number === card.number && c.set === card.set && !maybe.includes(c) && !result.ruledOut?.includes(cards.indexOf(c))));
   if (!sure(cards, result.top)) return { bin: last, why: "Can't tell which card this is", card: null, value: null, score: top.score, maybe };

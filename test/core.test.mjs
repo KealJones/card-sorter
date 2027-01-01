@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { DIM, SETUPS, blocked, decide, describe, expand, family, fits, findCard, modern, properName, search, setsLike, suggest, watcher } from '../public/core.js';
+import { DIM, SETUPS, along, blocked, decide, describe, expand, family, fits, findCard, modern, properName, regular, search, setsLike, suggest, watcher } from '../public/core.js';
 const C = (name, prices, more = {}) => ({ name, set: 'Base Set', number: '1', rarity: 'Common', type: 'Fire', prices, ...more });
 const bin = (list, pass = 'first', score = 0.95) => decide(list, { top: list.map((_, card) => ({ card, score })) }, SETUPS[{ first: 0, good: 1, energy: 2 }[pass]]).bin;
 test('first pass', () => {
@@ -112,4 +112,23 @@ test('a saved First pass gets the Check me bin once', () => {
   const names = () => modern(old).bins.map((b) => b.name).join();
   assert.equal(names(), 'Garbage,Good stuff,Check me'); assert.equal(names(), 'Garbage,Good stuff,Check me'); assert.equal(old.bins[1].min, 5);
   const removed = { guess: true, bins: [{ name: 'Good stuff' }] }; assert.equal(modern(removed).bins.length, 1);
+});
+
+test('two overlapping cards in the chute both get read, whichever way up', () => {
+  const rnd = (() => { let a = 5; return () => ((a = (a * 16807) % 2147483647) / 2147483647); })();
+  const arts = Array.from({ length: 40 }, () => { const c = Array.from({ length: 80 }, () => [rnd() * 255, rnd() * 255, rnd() * 255]); return (x, y) => (y > 100 && y < 130 ? [230, 230, 230] : c[((y / 28) | 0) * 8 + ((x / 25) | 0)]); });
+  const index = new Int8Array(arts.length * DIM), list = arts.map((_, i) => ({ name: `Card${i}`, set: 'X', number: `${i}`, prices: {} }));
+  arts.forEach((f, i) => { const px = new Uint8ClampedArray(200 * 280 * 4); for (let y = 0; y < 280; y++) for (let x = 0; x < 200; x++) px.set([...f(x, y), 255], (y * 200 + x) * 4); index.set(describe(px), i * DIM); });
+  const px = new Uint8ClampedArray(720 * 960 * 4).fill(180), put = (i, top, flip) => { for (let y = 0; y < 280; y++) for (let x = 0; x < 200; x++) px.set([...(flip ? arts[i](199 - x, 279 - y) : arts[i](x, y)), 255], ((top + y) * 720 + 260 + x) * 4); };
+  put(7, 300, true); put(3, 150, false); // 7 lies under 3, with its picture at the low end
+  const quad = [[260, 150], [460, 150], [460, 430], [260, 430]];
+  assert.deepEqual(along(index, list, px, 720, 960, quad).map((h) => h.top[0].card).sort(), [3, 7]);
+});
+test('a special version that looks the same is called the regular card, with a warning if it could be worth a lot', () => {
+  const C = (name, set, v, number = '050/088') => ({ name, set, number, rarity: 'Rare', type: 'Darkness', prices: { Holofoil: v } });
+  const cards = [C('Gengar', 'ME03: Perfect Order', 0.41), C('Gengar (Cosmos Holo) (Gamestop Exclusive)', 'Miscellaneous Cards & Products', 62), C('Numel', 'X', 1, '13/78')];
+  const top = [{ card: 1, score: 0.9 }, { card: 0, score: 0.89 }, { card: 2, score: 0.3 }], d = decide(cards, { top }, SETUPS[0]);
+  assert.equal(d.card, cards[0]); assert.ok(d.why);
+  assert.equal(decide(cards, { top: [top[0]] }, SETUPS[0]).card, cards[1]); // a person picked it
+  assert.equal(regular(cards, cards[0]), cards[0]);
 });

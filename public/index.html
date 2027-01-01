@@ -55,7 +55,8 @@ nav button{flex:1;max-width:140px;min-height:48px;border:0;background:none;color
 </style>
 <section class="view" id="mine" inert><h2>My cards</h2>
 <label class="tick"><input type="checkbox" id="collect"><span id="collectText"></span></label>
-<p id="total"></p><input id="find" type="search" placeholder="Search your cards" aria-label="Search your cards"><ul id="own"></ul><p id="more"></p>
+<p id="total"></p><input id="find" type="search" placeholder="Search your cards" aria-label="Search your cards"><ul id="own"></ul><p id="odd" hidden>Store exclusives and other special versions look just like the regular card, so these are probably wrong. Skip this if you know you have them. <button id="tidy"></button></p>
+<p id="more"></p>
 <div class="row"><button id="out-file">Save as a file</button><button id="in-file">Load a file</button></div><input id="load" type="file" accept=".json,application/json" hidden>
 <p id="note" role="status">This list lives only in this browser, which can clear it. Save a file now and then.</p>
 <div id="fresh" hidden><p id="when"></p><div class="row"><button id="update">Update prices</button></div></div>
@@ -105,7 +106,7 @@ nav button{flex:1;max-width:140px;min-height:48px;border:0;background:none;color
 </main>
 <nav aria-label="Screens"><button data-to="scan" aria-current="page">Scan</button><button data-to="mine">Cards</button><button data-to="edit">Bins</button><button data-to="robot">Robot</button></nav>
 <script type="module">
-import { MAX_BINS, SETUPS, blocked, decide, evolvesFrom, expand, family, identify, modern, plain, price, properName, setsLike, suggest, sure, watcher } from './core.js';
+import { MAX_BINS, SETUPS, along, blocked, decide, evolvesFrom, expand, family, identify, modern, plain, price, properName, regular, setsLike, suggest, sure, watcher } from './core.js';
 import { add, fromFile, remove, toFile } from './collection.js';
 import { get, set } from './store.js';
 import { MOST, compare, narrow, pictureOf, twins } from './twins.js';
@@ -154,9 +155,20 @@ function drawOwn() {
     const step = (sign, by) => { const b = document.createElement('button'); b.textContent = sign; b.setAttribute('aria-label', `${by > 0 ? 'Add' : 'Remove'} one ${name}`); b.onclick = () => { if (by > 0) add(own, o.id, o.card ? price(o.card) : null); else remove(own, o.id); save(); drawOwn(); }; return b; };
     li.append(t, step('−', -1), n, step('+', 1)); return li;
   }));
+  const odd = all.filter((o) => o.card && regular(cards, o.card) !== o.card);
+  $('odd').hidden = !odd.length; $('tidy').textContent = `Switch ${odd.length} special version${odd.length === 1 ? '' : 's'} to the regular card`;
   $('more').textContent = hits.length > 50 ? `Showing the 50 most valuable of ${hits.length}. Search to find the rest.` : '';
 }
 $('find').oninput = drawOwn;
+$('tidy').onclick = () => { // ones counted before the app learned to go with the regular card
+  const old = structuredClone(own);
+  for (const [id, c] of Object.entries(old)) {
+    const card = byId.get(+id), to = card && regular(cards, card); if (!card || to === card) continue;
+    c.scans.forEach((s, i) => add(own, to.id, price(to), i < c.unsure, s.at)); delete own[id];
+  }
+  save(); drawOwn(); $('note').textContent = 'Switched. ';
+  const b = document.createElement('button'); b.textContent = 'Undo'; b.onclick = () => { own = old; save(); drawOwn(); $('note').textContent = 'Your earlier list is back.'; }; $('note').append(b);
+};
 $('collect').onchange = () => { setup().collect = $('collect').checked; save(); drawOwn(); };
 $('out-file').onclick = async () => {
   const filename = 'my-cards.json', data = JSON.stringify(toFile(own, byId, price), null, 1);
@@ -228,21 +240,37 @@ async function closer(hit, source, sw, sh) {
     return narrow(hit, ids, compare({ px, w, h, quad }, got));
   } catch { return hit; } // no internet: the picture alone, and it says so if that's not enough
 }
-function outline(q) {
-  const g = $('box').getContext('2d'); g.clearRect(0, 0, W, H);
-  if (!q) return;
-  g.beginPath(); q.forEach((p) => g.lineTo(...p)); g.closePath(); g.lineWidth = 8; g.strokeStyle = '#ffc83d'; g.stroke();
+function outline(...quads) {
+  const g = $('box').getContext('2d'); g.clearRect(0, 0, W, H); g.lineWidth = 8; g.strokeStyle = '#ffc83d';
+  for (const q of quads) if (q) { g.beginPath(); q.forEach((p) => g.lineTo(...p)); g.closePath(); g.stroke(); }
 }
 
 // Reads nonstop, moving or not. watcher() decides when a card counts, so holding still never matters.
-let count = null, idle = 0;
+let count = null, idle = 0, track = null, before = '';
+// The robot can drop a few cards at once, so with it running, every card showing in the chute counts.
+async function pile(hits) {
+  const v = $('v'), ds = [];
+  for (const h of hits) ds.push(decide(cards, await closer(h, v, v.videoWidth, v.videoHeight), setup()));
+  const same = new Set(ds.map((d) => d.bin)).size === 1, last = setup().bins.at(-1).name;
+  for (const d of ds) record(same || cfg.scan ? d : { ...d, bin: last, why: d.why || `Came down together with a card for another bin. This one goes in ${d.bin}.` });
+  if (ds.length > 1) $('why').textContent = `${ds.length} cards came down together. Counted: ${ds.map((d) => d.card.name).join(', ')}.`;
+  robot.card(box(same ? ds[0].bin : last));
+}
 async function look() {
   try {
     if ($('v').videoWidth && !(robot.state === 'moving')) { // nothing to read while the chute is turning
-      const hit = identify(index, cards, read($('v'), $('v').videoWidth, $('v').videoHeight), W, H), yes = (count ??= watcher(cards))(hit);
+      const px = read($('v'), $('v').videoWidth, $('v').videoHeight), hit = identify(index, cards, px, W, H), good = hit && sure(cards, hit.top), yes = (count ??= watcher(cards))(hit), running = robot.state === 'reading';
       outline(hit?.quad);
-      if (yes) { const d = decide(cards, await closer(yes, $('v'), $('v').videoWidth, $('v').videoHeight), setup()); record(d); robot.card(box(d.bin)); }
-      idle = hit && sure(cards, hit.top) ? 0 : idle + 1;
+      if (good && running) track = hit.quad; // where cards sit in this chute, for when they're too jumbled to find
+      idle = good ? 0 : idle + 1;
+      let all = [];
+      if (running && yes && good) all = along(index, cards, px, W, H, hit.quad, hit);
+      else if (running && !good && track && idle >= 5) { // two looks have to agree here too
+        const found = along(index, cards, px, W, H, track), ids = found.map((f) => f.top[0].card).sort().join();
+        if (ids && ids === before) all = found; before = ids;
+      }
+      if (all.length) { before = ''; outline(...all.map((f) => f.quad)); await pile(all); }
+      else if (yes) { const d = decide(cards, await closer(yes, $('v'), $('v').videoWidth, $('v').videoHeight), setup()); record(d); robot.card(box(d.bin)); }
       if (idle === 12 && log.length) $('why').textContent = 'That was the last one. Looking for the next card.';
     }
   } catch (e) { $('why').textContent = `Reading hit a snag (${e.message}). Still trying.`; }
